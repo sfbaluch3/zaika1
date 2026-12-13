@@ -49,35 +49,105 @@ function normalizePhone(string $phone): string
 }
 
 /**
- * Build the user-facing rate-limit block message based on block count.
+ * Automatically complete bookings older than 5 hours and release their tables back to Available.
+ * A user can only book a table once in 5 hours with the same IP address and phone number.
  */
-function getBlockMessage(int $blockCount): string
+function expireOldBookings(PDO $pdo): void
 {
-    if ($blockCount <= 1) {
-        return 'Too many attempts! You are temporarily blocked from booking for 1 minute. Please try again later';
+    $expiredStmt = $pdo->query(
+        "SELECT id, table_id
+         FROM user_input
+         WHERE status = 'active'
+           AND created_at <= DATE_SUB(NOW(), INTERVAL 5 HOUR)"
+    );
+    $expiredRows = $expiredStmt->fetchAll();
+
+    if (empty($expiredRows)) {
+        return;
     }
-    return 'Too many attempts! You are temporarily blocked from booking for 10 minutes. Please try again later';
+
+    $updBooking = $pdo->prepare("UPDATE user_input SET status = 'completed' WHERE id = ?");
+    $checkTable = $pdo->prepare("SELECT COUNT(*) FROM user_input WHERE table_id = ? AND status = 'active'");
+    $freeTable  = $pdo->prepare("UPDATE tables SET status = 'Available' WHERE id = ?");
+
+    foreach ($expiredRows as $row) {
+        $updBooking->execute([(int)$row['id']]);
+        $checkTable->execute([(int)$row['table_id']]);
+        if ((int)$checkTable->fetchColumn() === 0) {
+            $freeTable->execute([(int)$row['table_id']]);
+        }
+    }
 }
 
 /**
- * Check current block status for an IP/session WITHOUT incrementing attempts.
+ * Build the user-facing rate-limit block message based on block count and duration.
+ */
+function getBlockMessage(int $blockCount, int $blockSeconds): string
+{
+    if ($blockCount >= 2 || $blockSeconds >= 600) {
+        return 'Too many attempts! You are temporarily blocked from booking for 10 minutes. Please try again later';
+    }
+    if ($blockSeconds <= 35) {
+        return 'Too many attempts! You already have a table. This phone number is temporarily blocked from booking for 30 seconds. Please try again later';
+    }
+    return 'Too many attempts! You are temporarily blocked from booking for 1 minute. Please try again later';
+}
+
+/**
+ * Check if a user already has an active or recent (within 5 hours) booking by phone number or IP address.
+ */
+function findRecentOrActiveBooking(PDO $pdo, string $phoneNumber, string $normalizedPhone, string $ip): ?array
+{
+    $sql = "SELECT u.id, u.table_id, t.table_number, u.status, u.created_at,
+                   GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(u.created_at, INTERVAL 5 HOUR))) AS cooldown_seconds
+            FROM user_input u
+            LEFT JOIN tables t ON t.id = u.table_id
+            WHERE (u.status = 'active' OR u.created_at > DATE_SUB(NOW(), INTERVAL 5 HOUR))
+              AND (u.ipaddress = ?";
+    $params = [$ip];
+
+    if ($phoneNumber !== '' && strlen($normalizedPhone) >= 7) {
+        $sql .= " OR u.phone_number = ? OR REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '+', '') = ?";
+        $params[] = $phoneNumber;
+        $params[] = $normalizedPhone;
+    }
+
+    $sql .= ") ORDER BY u.id DESC LIMIT 1";
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+/**
+ * Check current block status for an IP/session/phone WITHOUT incrementing attempts.
  * Automatically unblocks expired blocks in the database.
  */
-function checkRateLimitStatus(PDO $pdo, string $ip, string $sessionId): array
+function checkRateLimitStatus(PDO $pdo, string $ip, string $sessionId, string $normalizedPhone = ''): array
 {
-    $stmt = $pdo->prepare(
-        "SELECT id, login_attempt, block_count, blocked_until,
-                CASE WHEN blocked_until IS NOT NULL AND blocked_until > NOW()
-                     THEN TIMESTAMPDIFF(SECOND, NOW(), blocked_until)
-                     ELSE 0 END AS remaining_seconds,
-                CASE WHEN blocked_until IS NOT NULL AND blocked_until <= NOW()
-                     THEN 1 ELSE 0 END AS block_expired
-         FROM field_login_attempt
-         WHERE ipaddress = ? OR session_id = ?
-         ORDER BY (blocked_until IS NOT NULL AND blocked_until > NOW()) DESC, block_count DESC, id ASC
-         LIMIT 1"
-    );
-    $stmt->execute([$ip, $sessionId]);
+    $sql = "SELECT id, login_time, login_attempt, block_count, blocked_until,
+                   CASE WHEN blocked_until IS NOT NULL AND blocked_until > NOW()
+                        THEN TIMESTAMPDIFF(SECOND, NOW(), blocked_until)
+                        ELSE 0 END AS remaining_seconds,
+                   CASE WHEN blocked_until IS NOT NULL AND blocked_until > NOW()
+                        THEN TIMESTAMPDIFF(SECOND, login_time, blocked_until)
+                        ELSE 0 END AS block_duration_seconds,
+                   CASE WHEN blocked_until IS NOT NULL AND blocked_until <= NOW()
+                        THEN 1 ELSE 0 END AS block_expired
+            FROM field_login_attempt
+            WHERE ipaddress = ? OR session_id = ?";
+    $params = [$ip, $sessionId];
+
+    if ($normalizedPhone !== '' && strlen($normalizedPhone) >= 7) {
+        $sql .= " OR (phone <> '' AND REPLACE(REPLACE(REPLACE(phone, '-', ''), ' ', ''), '+', '') = ?)";
+        $params[] = $normalizedPhone;
+    }
+
+    $sql .= " ORDER BY (blocked_until IS NOT NULL AND blocked_until > NOW()) DESC, block_count DESC, id ASC LIMIT 1";
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
     $row = $stmt->fetch();
 
     if (!$row) {
@@ -91,11 +161,12 @@ function checkRateLimitStatus(PDO $pdo, string $ip, string $sessionId): array
 
     if ((int)$row['remaining_seconds'] > 0) {
         $blockCount = max(1, (int)$row['block_count']);
+        $durationSec = max((int)$row['remaining_seconds'], (int)$row['block_duration_seconds']);
         return [
             'blocked'           => true,
             'remaining_seconds' => (int)$row['remaining_seconds'],
             'block_count'       => $blockCount,
-            'message'           => getBlockMessage($blockCount),
+            'message'           => getBlockMessage($blockCount, $durationSec),
         ];
     }
 
@@ -119,29 +190,43 @@ function checkRateLimitStatus(PDO $pdo, string $ip, string $sessionId): array
 
 /**
  * Record a booking button attempt and enforce rate limits on the backend:
- * - 5 clicks within 1 minute -> block for 1 minute
- * - Repeating after first block -> block for 10 minutes
+ * - 5 clicks within 1 minute -> first block (30s for duplicate phone/IP spam, 60s for general spam)
+ * - Repeating after first block -> 10 minutes (600s)
  * - Auto-unblock after timeout
  */
-function recordAndEnforceRateLimit(PDO $pdo, string $ip, string $sessionId, string $phone): array
-{
+function recordAndEnforceRateLimit(
+    PDO $pdo,
+    string $ip,
+    string $sessionId,
+    string $phone,
+    int $firstBlockSeconds = 60
+): array {
+    $normalizedPhone = normalizePhone($phone);
     $pdo->beginTransaction();
     try {
-        $stmt = $pdo->prepare(
-            "SELECT id, login_time, login_attempt, block_count, blocked_until,
-                    TIMESTAMPDIFF(SECOND, login_time, NOW()) AS window_elapsed,
-                    CASE WHEN blocked_until IS NOT NULL AND blocked_until > NOW()
-                         THEN TIMESTAMPDIFF(SECOND, NOW(), blocked_until)
-                         ELSE 0 END AS remaining_seconds,
-                    CASE WHEN blocked_until IS NOT NULL AND blocked_until <= NOW()
-                         THEN 1 ELSE 0 END AS block_expired
-             FROM field_login_attempt
-             WHERE ipaddress = ? OR session_id = ?
-             ORDER BY (blocked_until IS NOT NULL AND blocked_until > NOW()) DESC, block_count DESC, id ASC
-             LIMIT 1
-             FOR UPDATE"
-        );
-        $stmt->execute([$ip, $sessionId]);
+        $sql = "SELECT id, login_time, login_attempt, block_count, blocked_until,
+                       TIMESTAMPDIFF(SECOND, login_time, NOW()) AS window_elapsed,
+                       CASE WHEN blocked_until IS NOT NULL AND blocked_until > NOW()
+                            THEN TIMESTAMPDIFF(SECOND, NOW(), blocked_until)
+                            ELSE 0 END AS remaining_seconds,
+                       CASE WHEN blocked_until IS NOT NULL AND blocked_until > NOW()
+                            THEN TIMESTAMPDIFF(SECOND, login_time, blocked_until)
+                            ELSE 0 END AS block_duration_seconds,
+                       CASE WHEN blocked_until IS NOT NULL AND blocked_until <= NOW()
+                            THEN 1 ELSE 0 END AS block_expired
+                FROM field_login_attempt
+                WHERE ipaddress = ? OR session_id = ?";
+        $params = [$ip, $sessionId];
+
+        if ($normalizedPhone !== '' && strlen($normalizedPhone) >= 7) {
+            $sql .= " OR (phone <> '' AND REPLACE(REPLACE(REPLACE(phone, '-', ''), ' ', ''), '+', '') = ?)";
+            $params[] = $normalizedPhone;
+        }
+
+        $sql .= " ORDER BY (blocked_until IS NOT NULL AND blocked_until > NOW()) DESC, block_count DESC, id ASC LIMIT 1 FOR UPDATE";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
         $row = $stmt->fetch();
 
         if (!$row) {
@@ -164,13 +249,14 @@ function recordAndEnforceRateLimit(PDO $pdo, string $ip, string $sessionId, stri
         // Currently actively blocked
         if ((int)$row['remaining_seconds'] > 0) {
             $blockCount = max(1, (int)$row['block_count']);
+            $durationSec = max((int)$row['remaining_seconds'], (int)$row['block_duration_seconds']);
             $pdo->commit();
             return [
                 'blocked'           => true,
                 'remaining_seconds' => (int)$row['remaining_seconds'],
                 'block_count'       => $blockCount,
                 'attempts'          => (int)$row['login_attempt'],
-                'message'           => getBlockMessage($blockCount),
+                'message'           => getBlockMessage($blockCount, $durationSec),
             ];
         }
 
@@ -203,12 +289,12 @@ function recordAndEnforceRateLimit(PDO $pdo, string $ip, string $sessionId, stri
 
         if ($newAttempts >= 5) {
             $newBlockCount = $currentBlockCount + 1;
-            $blockMinutes = ($newBlockCount === 1) ? 1 : 10;
+            $blockSeconds = ($newBlockCount === 1) ? $firstBlockSeconds : 600;
 
             $upd = $pdo->prepare(
                 "UPDATE field_login_attempt
-                 SET phone = ?, session_id = ?, ipaddress = ?, login_attempt = ?, block_count = ?,
-                     blocked_until = DATE_ADD(NOW(), INTERVAL " . (int)$blockMinutes . " MINUTE)
+                 SET phone = ?, session_id = ?, ipaddress = ?, login_time = NOW(), login_attempt = ?, block_count = ?,
+                     blocked_until = DATE_ADD(NOW(), INTERVAL " . (int)$blockSeconds . " SECOND)
                  WHERE id = ?"
             );
             $upd->execute([$phone, $sessionId, $ip, $newAttempts, $newBlockCount, $row['id']]);
@@ -216,10 +302,10 @@ function recordAndEnforceRateLimit(PDO $pdo, string $ip, string $sessionId, stri
 
             return [
                 'blocked'           => true,
-                'remaining_seconds' => $blockMinutes * 60,
+                'remaining_seconds' => $blockSeconds,
                 'block_count'       => $newBlockCount,
                 'attempts'          => $newAttempts,
-                'message'           => getBlockMessage($newBlockCount),
+                'message'           => getBlockMessage($newBlockCount, $blockSeconds),
             ];
         }
 
@@ -244,6 +330,21 @@ function recordAndEnforceRateLimit(PDO $pdo, string $ip, string $sessionId, stri
         }
         throw $e;
     }
+}
+
+/**
+ * Reset attempt counter after a legitimate booking succeeds so subsequent duplicate retries
+ * are counted freshly (5 wrong retries in 1 minute -> 30-second phone block).
+ */
+function resetAttemptsAfterSuccess(PDO $pdo, string $ip, string $sessionId, string $phone): void
+{
+    $stmt = $pdo->prepare(
+        "UPDATE field_login_attempt
+         SET phone = ?, login_attempt = 0, login_time = NOW()
+         WHERE (ipaddress = ? OR session_id = ?)
+           AND (blocked_until IS NULL OR blocked_until <= NOW())"
+    );
+    $stmt->execute([$phone, $ip, $sessionId]);
 }
 
 /**

@@ -34,3 +34,5 @@ When a user clicks the Book a Table button, verify the booking and save it in th
 
 If a user clicks the booking button 5 times within 1 minute, block them for 1 minute and show this message above the form: "Too many attempts! You are temporarily blocked from booking for 1 minute. Please try again later"
 If the same user repeats this behavior after the first block, increase the blocking time to 10 minutes. Automatically unblock users after the timeout. Implement all restrictions on the backend to prevent bots and duplicate database entries.
+
+When a user books a table get them a table. If the user again tries to book another table again at the same time with same phone number and IP address send a message above the form that you already have a table. If again user tries the same way wrongly 5 times in one minute block that phone number for 30 seconds. Remember that a user only books a table once in 5 hours with same IP address and phone number.

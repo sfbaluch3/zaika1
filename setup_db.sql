@@ -38,8 +38,10 @@ CREATE TABLE IF NOT EXISTS `user_input` (
   `session_id` VARCHAR(255) NOT NULL,
   `ipaddress` VARCHAR(45) NOT NULL,
   `status` VARCHAR(50) NOT NULL DEFAULT 'active',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX `idx_user_input_phone_status` (`phone_number`, `status`),
   INDEX `idx_user_input_ip_status` (`ipaddress`, `status`),
+  INDEX `idx_user_input_created` (`created_at`),
   INDEX `idx_user_input_table` (`table_id`),
   CONSTRAINT `fk_user_input_table` FOREIGN KEY (`table_id`) REFERENCES `tables` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

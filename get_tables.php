@@ -6,6 +6,9 @@ try {
     $ip = getClientIp();
     $sessionId = session_id();
 
+    // Auto-complete bookings older than 5 hours and release their tables
+    expireOldBookings($pdo);
+
     $stmt = $pdo->query(
         "SELECT id, table_number, seats, status
          FROM tables

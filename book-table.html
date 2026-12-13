@@ -384,6 +384,121 @@
         return DEFAULT_STATIC_TABLES.map(function (t) { return Object.assign({}, t); });
       }
 
+      function getStaticState() {
+        try {
+          const raw = localStorage.getItem('zaika1_static_state');
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { bookings: [], attempts: 0, windowStart: 0, blockCount: 0, blockedUntil: 0, blockMessage: '' };
+      }
+
+      function saveStaticState(st) {
+        try { localStorage.setItem('zaika1_static_state', JSON.stringify(st)); } catch (e) {}
+      }
+
+      function handleStaticBooking(formData) {
+        const now = Date.now();
+        const st = getStaticState();
+        const tables = getStaticTables();
+
+        // Expire bookings older than 5 hours
+        const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
+        const activeBookings = [];
+        let tablesChanged = false;
+        (st.bookings || []).forEach(function (b) {
+          if (now - b.createdAt >= FIVE_HOURS_MS) {
+            const t = tables.find(function (x) { return x.id === b.tableId; });
+            if (t) { t.status = 'Available'; tablesChanged = true; }
+          } else {
+            activeBookings.push(b);
+          }
+        });
+        st.bookings = activeBookings;
+        if (tablesChanged) {
+          try { localStorage.setItem('zaika1_static_tables', JSON.stringify(tables)); } catch (e) {}
+        }
+
+        // Check active block
+        if (st.blockedUntil && st.blockedUntil > now) {
+          const rem = Math.ceil((st.blockedUntil - now) / 1000);
+          showBlockUI(st.blockMessage, rem);
+          return;
+        } else if (st.blockedUntil && st.blockedUntil <= now) {
+          st.blockedUntil = 0;
+          st.attempts = 0;
+          st.windowStart = 0;
+        }
+
+        const fullName = String(formData.get('full_name') || '').trim();
+        const phone = String(formData.get('phone_number') || '').trim();
+        const normPhone = phone.replace(/[^0-9]/g, '');
+        const date = String(formData.get('date') || '').trim();
+        const time = String(formData.get('time') || '').trim();
+        const guests = String(formData.get('guests') || '').trim();
+        const tableId = parseInt(formData.get('table_id'), 10);
+
+        // Check if already booked within 5 hours
+        const existing = st.bookings.find(function (b) {
+          return b.normPhone === normPhone || b.sameBrowser === true;
+        });
+
+        function recordAttempt(firstBlockSec, isDup) {
+          if (!st.windowStart || (now - st.windowStart) >= 60000 || st.attempts <= 0) {
+            st.windowStart = now;
+            st.attempts = 1;
+          } else {
+            st.attempts += 1;
+          }
+          if (st.attempts >= 5) {
+            st.blockCount = (st.blockCount || 0) + 1;
+            const sec = st.blockCount === 1 ? firstBlockSec : 600;
+            st.blockedUntil = now + sec * 1000;
+            st.blockMessage = st.blockCount >= 2
+              ? 'Too many attempts! You are temporarily blocked from booking for 10 minutes. Please try again later'
+              : (isDup
+                ? 'Too many attempts! You already have a table. This phone number is temporarily blocked from booking for 30 seconds. Please try again later'
+                : 'Too many attempts! You are temporarily blocked from booking for 1 minute. Please try again later');
+            saveStaticState(st);
+            showBlockUI(st.blockMessage, sec);
+            return true;
+          }
+          saveStaticState(st);
+          return false;
+        }
+
+        if (existing) {
+          if (recordAttempt(30, true)) return;
+          showFeedback('You already have a table (Table ' + existing.tableNumber + '). A user can only book a table once in 5 hours with the same phone number and IP address.', false);
+          renderTables(tables);
+          return;
+        }
+
+        if (recordAttempt(60, false)) return;
+
+        if (!fullName || !phone || normPhone.length < 7 || !date || !time || !guests || !tableId) {
+          showFeedback('Please fill in all required reservation fields and select an available table.', false);
+          renderTables(tables);
+          return;
+        }
+
+        const chosen = tables.find(function (t) { return t.id === tableId; });
+        if (!chosen || chosen.status !== 'Available') {
+          showFeedback('Selected table is already booked. Please choose another available table.', false);
+          renderTables(tables);
+          return;
+        }
+
+        chosen.status = 'Booked';
+        st.bookings.push({ tableId: chosen.id, tableNumber: chosen.table_number, normPhone: normPhone, sameBrowser: true, createdAt: now });
+        st.attempts = 0;
+        st.windowStart = 0;
+        saveStaticState(st);
+        try { localStorage.setItem('zaika1_static_tables', JSON.stringify(tables)); } catch (e) {}
+        showFeedback('Booking confirmed! Table ' + chosen.table_number + ' has been reserved successfully.', true);
+        bookingForm.reset();
+        renderTables(tables);
+      }
+
       async function fetchTables() {
         try {
           const res = await fetch('get_tables.php', { credentials: 'same-origin' });
@@ -404,6 +519,10 @@
           }
         } catch (err) {
           // Graceful static-host fallback (e.g. GitHub Pages where PHP is not executed)
+          const st = getStaticState();
+          if (st.blockedUntil && st.blockedUntil > Date.now()) {
+            showBlockUI(st.blockMessage, Math.ceil((st.blockedUntil - Date.now()) / 1000));
+          }
           renderTables(getStaticTables());
         }
       }
@@ -443,32 +562,7 @@
           }
         } catch (err) {
           btnBookTable.disabled = false;
-          // Static-host fallback when opened on GitHub Pages
-          const fullName = String(formData.get('full_name') || '').trim();
-          const phone = String(formData.get('phone_number') || '').trim();
-          const date = String(formData.get('date') || '').trim();
-          const time = String(formData.get('time') || '').trim();
-          const guests = String(formData.get('guests') || '').trim();
-          const tableId = parseInt(formData.get('table_id'), 10);
-
-          if (!fullName || !phone || !date || !time || !guests || !tableId) {
-            showFeedback('Please fill in all required reservation fields and select a table.', false);
-            return;
-          }
-
-          const tables = getStaticTables();
-          const chosen = tables.find(function (t) { return t.id === tableId; });
-          if (!chosen || chosen.status !== 'Available') {
-            showFeedback('Selected table is already booked. Please choose another available table.', false);
-            renderTables(tables);
-            return;
-          }
-
-          chosen.status = 'Booked';
-          try { localStorage.setItem('zaika1_static_tables', JSON.stringify(tables)); } catch (e) {}
-          showFeedback('Booking confirmed! Table ' + chosen.table_number + ' has been reserved successfully.', true);
-          bookingForm.reset();
-          renderTables(tables);
+          handleStaticBooking(formData);
         }
       });
 
