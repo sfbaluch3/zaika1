@@ -26,6 +26,8 @@ id(int,auto-increment),phone(varchar),session_id(varchar),ipaddress(varchar),log
 
 from book a table page collect the all data and insert into user_input
 
+Fix the database insertion issue. Ensure the booking form correctly connects to zaika1_db and inserts all booking data into user_input. Verify and fix the database connection, setup_db.sql, table columns, form fields, POST data and SQL INSERT query. Use prepared statements and log database errors. Show booking success only after successful insertion. Do not change the existing design or functionality 
+
 <!-- book a table method -->
 
 When a user clicks the Book a Table button, verify the booking and save it in the database. Allow only one active booking per phone number at a time. Prevent duplicate bookings using IP address and phone number.
@@ -36,3 +38,5 @@ If a user clicks the booking button 5 times within 1 minute, block them for 1 mi
 If the same user repeats this behavior after the first block, increase the blocking time to 10 minutes. Automatically unblock users after the timeout. Implement all restrictions on the backend to prevent bots and duplicate database entries.
 
 When a user books a table get them a table. If the user again tries to book another table again at the same time with same phone number and IP address send a message above the form that you already have a table. If again user tries the same way wrongly 5 times in one minute block that phone number for 30 seconds. Remember that a user only books a table once in 5 hours with same IP address and phone number.
+
+

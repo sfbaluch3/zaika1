@@ -363,148 +363,15 @@
         highlightSelectedChip(resTable.value);
       });
 
-      const DEFAULT_STATIC_TABLES = [
-        { id: 1, table_number: 1, seats: 2, status: 'Available' },
-        { id: 2, table_number: 2, seats: 2, status: 'Available' },
-        { id: 3, table_number: 3, seats: 4, status: 'Available' },
-        { id: 4, table_number: 4, seats: 4, status: 'Available' },
-        { id: 5, table_number: 5, seats: 6, status: 'Available' },
-        { id: 6, table_number: 6, seats: 6, status: 'Available' },
-        { id: 7, table_number: 7, seats: 8, status: 'Available' },
-        { id: 8, table_number: 8, seats: 8, status: 'Available' },
-        { id: 9, table_number: 9, seats: 10, status: 'Available' },
-        { id: 10, table_number: 10, seats: 12, status: 'Available' }
-      ];
-
-      function getStaticTables() {
-        try {
-          const saved = localStorage.getItem('zaika1_static_tables');
-          if (saved) return JSON.parse(saved);
-        } catch (e) {}
-        return DEFAULT_STATIC_TABLES.map(function (t) { return Object.assign({}, t); });
-      }
-
-      function getStaticState() {
-        try {
-          const raw = localStorage.getItem('zaika1_static_state');
-          if (raw) return JSON.parse(raw);
-        } catch (e) {}
-        return { bookings: [], attempts: 0, windowStart: 0, blockCount: 0, blockedUntil: 0, blockMessage: '' };
-      }
-
-      function saveStaticState(st) {
-        try { localStorage.setItem('zaika1_static_state', JSON.stringify(st)); } catch (e) {}
-      }
-
-      function handleStaticBooking(formData) {
-        const now = Date.now();
-        const st = getStaticState();
-        const tables = getStaticTables();
-
-        // Expire bookings older than 5 hours
-        const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
-        const activeBookings = [];
-        let tablesChanged = false;
-        (st.bookings || []).forEach(function (b) {
-          if (now - b.createdAt >= FIVE_HOURS_MS) {
-            const t = tables.find(function (x) { return x.id === b.tableId; });
-            if (t) { t.status = 'Available'; tablesChanged = true; }
-          } else {
-            activeBookings.push(b);
-          }
-        });
-        st.bookings = activeBookings;
-        if (tablesChanged) {
-          try { localStorage.setItem('zaika1_static_tables', JSON.stringify(tables)); } catch (e) {}
-        }
-
-        // Check active block
-        if (st.blockedUntil && st.blockedUntil > now) {
-          const rem = Math.ceil((st.blockedUntil - now) / 1000);
-          showBlockUI(st.blockMessage, rem);
-          return;
-        } else if (st.blockedUntil && st.blockedUntil <= now) {
-          st.blockedUntil = 0;
-          st.attempts = 0;
-          st.windowStart = 0;
-        }
-
-        const fullName = String(formData.get('full_name') || '').trim();
-        const phone = String(formData.get('phone_number') || '').trim();
-        const normPhone = phone.replace(/[^0-9]/g, '');
-        const date = String(formData.get('date') || '').trim();
-        const time = String(formData.get('time') || '').trim();
-        const guests = String(formData.get('guests') || '').trim();
-        const tableId = parseInt(formData.get('table_id'), 10);
-
-        // Check if already booked within 5 hours
-        const existing = st.bookings.find(function (b) {
-          return b.normPhone === normPhone || b.sameBrowser === true;
-        });
-
-        function recordAttempt(firstBlockSec, isDup) {
-          if (!st.windowStart || (now - st.windowStart) >= 60000 || st.attempts <= 0) {
-            st.windowStart = now;
-            st.attempts = 1;
-          } else {
-            st.attempts += 1;
-          }
-          if (st.attempts >= 5) {
-            st.blockCount = (st.blockCount || 0) + 1;
-            const sec = st.blockCount === 1 ? firstBlockSec : 600;
-            st.blockedUntil = now + sec * 1000;
-            st.blockMessage = st.blockCount >= 2
-              ? 'Too many attempts! You are temporarily blocked from booking for 10 minutes. Please try again later'
-              : (isDup
-                ? 'Too many attempts! You already have a table. This phone number is temporarily blocked from booking for 30 seconds. Please try again later'
-                : 'Too many attempts! You are temporarily blocked from booking for 1 minute. Please try again later');
-            saveStaticState(st);
-            showBlockUI(st.blockMessage, sec);
-            return true;
-          }
-          saveStaticState(st);
-          return false;
-        }
-
-        if (existing) {
-          if (recordAttempt(30, true)) return;
-          showFeedback('You already have a table (Table ' + existing.tableNumber + '). A user can only book a table once in 5 hours with the same phone number and IP address.', false);
-          renderTables(tables);
-          return;
-        }
-
-        if (recordAttempt(60, false)) return;
-
-        if (!fullName || !phone || normPhone.length < 7 || !date || !time || !guests || !tableId) {
-          showFeedback('Please fill in all required reservation fields and select an available table.', false);
-          renderTables(tables);
-          return;
-        }
-
-        const chosen = tables.find(function (t) { return t.id === tableId; });
-        if (!chosen || chosen.status !== 'Available') {
-          showFeedback('Selected table is already booked. Please choose another available table.', false);
-          renderTables(tables);
-          return;
-        }
-
-        chosen.status = 'Booked';
-        st.bookings.push({ tableId: chosen.id, tableNumber: chosen.table_number, normPhone: normPhone, sameBrowser: true, createdAt: now });
-        st.attempts = 0;
-        st.windowStart = 0;
-        saveStaticState(st);
-        try { localStorage.setItem('zaika1_static_tables', JSON.stringify(tables)); } catch (e) {}
-        showFeedback('Booking confirmed! Table ' + chosen.table_number + ' has been reserved successfully.', true);
-        bookingForm.reset();
-        renderTables(tables);
-      }
-
       async function fetchTables() {
         try {
-          const res = await fetch('get_tables.php', { credentials: 'same-origin' });
+          const res = await fetch('get_tables.php', {
+            credentials: 'same-origin',
+            cache: 'no-store'
+          });
           const contentType = res.headers.get('content-type') || '';
-          if (!res.ok || contentType.indexOf('application/json') === -1) {
-            throw new Error('Static host mode');
+          if (contentType.indexOf('application/json') === -1) {
+            throw new Error('PHP/MySQL backend is not active on this URL.');
           }
           const data = await res.json();
 
@@ -514,16 +381,16 @@
             clearBlockUI();
           }
 
-          if (data.success) {
-            renderTables(data.tables || []);
+          if (data.success && Array.isArray(data.tables)) {
+            renderTables(data.tables);
+          } else {
+            showFeedback(data.message || 'Unable to load tables from zaika1_db.', false);
           }
         } catch (err) {
-          // Graceful static-host fallback (e.g. GitHub Pages where PHP is not executed)
-          const st = getStaticState();
-          if (st.blockedUntil && st.blockedUntil > Date.now()) {
-            showBlockUI(st.blockMessage, Math.ceil((st.blockedUntil - Date.now()) / 1000));
-          }
-          renderTables(getStaticTables());
+          console.error('Error fetching tables from zaika1_db:', err);
+          resTable.innerHTML = '<option value="" disabled selected>Database unavailable — open via XAMPP localhost</option>';
+          resTable.disabled = true;
+          showFeedback('Database connection unavailable. Please open this page via XAMPP at http://localhost/zaika1/book-table.html so bookings are saved into zaika1_db.', false);
         }
       }
 
@@ -537,11 +404,12 @@
           const res = await fetch('book_table.php', {
             method: 'POST',
             body: formData,
-            credentials: 'same-origin'
+            credentials: 'same-origin',
+            cache: 'no-store'
           });
           const contentType = res.headers.get('content-type') || '';
           if (contentType.indexOf('application/json') === -1) {
-            throw new Error('Static host mode');
+            throw new Error('PHP/MySQL backend is not active on this URL.');
           }
           const data = await res.json();
 
@@ -552,17 +420,19 @@
 
           btnBookTable.disabled = false;
 
-          if (data.success) {
+          // Show booking success ONLY after verified database insertion into zaika1_db.user_input
+          if (res.ok && data.success === true && data.inserted === true && Number(data.booking_id) > 0) {
             showFeedback(data.message, true);
             bookingForm.reset();
             await fetchTables();
           } else {
-            showFeedback(data.message || 'Could not complete booking.', false);
+            showFeedback(data.message || 'Could not save your booking to the database. Please try again.', false);
             await fetchTables();
           }
         } catch (err) {
+          console.error('Booking submission error:', err);
           btnBookTable.disabled = false;
-          handleStaticBooking(formData);
+          showFeedback('Database connection error: booking was NOT saved. Please run XAMPP Apache & MySQL and open http://localhost/zaika1/book-table.html.', false);
         }
       });
 

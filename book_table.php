@@ -3,8 +3,9 @@ require_once __DIR__ . '/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendJson([
-        'success' => false,
-        'message' => 'Method not allowed.',
+        'success'  => false,
+        'inserted' => false,
+        'message'  => 'Method not allowed.',
     ], 405);
 }
 
@@ -39,6 +40,7 @@ try {
         if ($currentBlock['blocked']) {
             $responsePayload = [
                 'success'           => false,
+                'inserted'          => false,
                 'blocked'           => true,
                 'remaining_seconds' => $currentBlock['remaining_seconds'],
                 'block_count'       => $currentBlock['block_count'],
@@ -56,6 +58,7 @@ try {
                 if ($rateLimit['blocked']) {
                     $responsePayload = [
                         'success'           => false,
+                        'inserted'          => false,
                         'blocked'           => true,
                         'remaining_seconds' => $rateLimit['remaining_seconds'],
                         'block_count'       => $rateLimit['block_count'],
@@ -68,6 +71,7 @@ try {
                         : 'a table';
                     $responsePayload = [
                         'success'          => false,
+                        'inserted'         => false,
                         'blocked'          => false,
                         'error_type'       => 'duplicate',
                         'cooldown_seconds' => (int)$existingBooking['cooldown_seconds'],
@@ -82,6 +86,7 @@ try {
                 if ($rateLimit['blocked']) {
                     $responsePayload = [
                         'success'           => false,
+                        'inserted'          => false,
                         'blocked'           => true,
                         'remaining_seconds' => $rateLimit['remaining_seconds'],
                         'block_count'       => $rateLimit['block_count'],
@@ -90,27 +95,30 @@ try {
                     $responseCode = 429;
                 } elseif ($fullName === '' || $phoneNumber === '' || $date === '' || $time === '' || $guests === '') {
                     $responsePayload = [
-                        'success' => false,
-                        'blocked' => false,
-                        'message' => 'Please fill in all required reservation fields.',
+                        'success'  => false,
+                        'inserted' => false,
+                        'blocked'  => false,
+                        'message'  => 'Please fill in all required reservation fields.',
                     ];
                     $responseCode = 400;
                 } elseif (strlen($normalizedPhone) < 7) {
                     $responsePayload = [
-                        'success' => false,
-                        'blocked' => false,
-                        'message' => 'Please enter a valid phone number.',
+                        'success'  => false,
+                        'inserted' => false,
+                        'blocked'  => false,
+                        'message'  => 'Please enter a valid phone number.',
                     ];
                     $responseCode = 400;
                 } elseif ($tableId <= 0) {
                     $responsePayload = [
-                        'success' => false,
-                        'blocked' => false,
-                        'message' => 'Please select an available table.',
+                        'success'  => false,
+                        'inserted' => false,
+                        'blocked'  => false,
+                        'message'  => 'Please select an available table.',
                     ];
                     $responseCode = 400;
                 } else {
-                    // 4. Atomic transaction: duplicate lock check + table lock + insert + mark Booked
+                    // 4. Atomic transaction: duplicate lock check + table lock + prepared INSERT + mark Booked
                     $pdo->beginTransaction();
 
                     $dupStmt = $pdo->prepare(
@@ -131,6 +139,7 @@ try {
                         $pdo->rollBack();
                         $responsePayload = [
                             'success'    => false,
+                            'inserted'   => false,
                             'blocked'    => false,
                             'error_type' => 'duplicate',
                             'message'    => 'You already have a table. A user can only book a table once in 5 hours with the same phone number and IP address.',
@@ -149,17 +158,19 @@ try {
                         if (!$table) {
                             $pdo->rollBack();
                             $responsePayload = [
-                                'success' => false,
-                                'blocked' => false,
-                                'message' => 'Selected table does not exist.',
+                                'success'  => false,
+                                'inserted' => false,
+                                'blocked'  => false,
+                                'message'  => 'Selected table does not exist.',
                             ];
                             $responseCode = 404;
                         } elseif (strcasecmp($table['status'], 'Available') !== 0) {
                             $pdo->rollBack();
                             $responsePayload = [
-                                'success' => false,
-                                'blocked' => false,
-                                'message' => 'Selected table is already booked. Please choose another available table.',
+                                'success'  => false,
+                                'inserted' => false,
+                                'blocked'  => false,
+                                'message'  => 'Selected table is already booked. Please choose another available table.',
                             ];
                             $responseCode = 409;
                         } else {
@@ -167,7 +178,7 @@ try {
                                 "INSERT INTO user_input (table_id, full_name, phone_number, date, time, guests, session_id, ipaddress, status)
                                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')"
                             );
-                            $insertStmt->execute([
+                            $insertOk = $insertStmt->execute([
                                 $tableId,
                                 $fullName,
                                 $phoneNumber,
@@ -180,21 +191,29 @@ try {
 
                             $bookingId = (int)$pdo->lastInsertId();
 
+                            if (!$insertOk || $insertStmt->rowCount() !== 1 || $bookingId <= 0) {
+                                $pdo->rollBack();
+                                throw new RuntimeException('INSERT into user_input did not persist a new row.');
+                            }
+
                             $updateTable = $pdo->prepare("UPDATE tables SET status = 'Booked' WHERE id = ?");
                             $updateTable->execute([$tableId]);
 
-                            $pdo->commit();
+                            if (!$pdo->commit()) {
+                                throw new RuntimeException('Failed to commit booking transaction.');
+                            }
 
                             // Reset attempt count so subsequent wrong duplicate attempts are counted cleanly (5 in 1 min -> 30s block)
                             resetAttemptsAfterSuccess($pdo, $ip, $sessionId, $phoneNumber);
 
                             $responsePayload = [
                                 'success'      => true,
+                                'inserted'     => true,
                                 'blocked'      => false,
                                 'booking_id'   => $bookingId,
                                 'table_id'     => (int)$table['id'],
                                 'table_number' => (int)$table['table_number'],
-                                'message'      => 'Booking confirmed! Table ' . $table['table_number'] . ' has been reserved successfully.',
+                                'message'      => 'Booking confirmed! Table ' . $table['table_number'] . ' has been reserved successfully (Booking #' . $bookingId . ').',
                             ];
                             $responseCode = 200;
                         }
@@ -210,10 +229,12 @@ try {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
+    logDbError('book_table.php', $e);
     $responsePayload = [
-        'success' => false,
-        'blocked' => false,
-        'message' => 'An error occurred while processing your booking. Please try again.',
+        'success'  => false,
+        'inserted' => false,
+        'blocked'  => false,
+        'message'  => 'Database error while saving your booking. Please try again later.',
     ];
     $responseCode = 500;
 }
