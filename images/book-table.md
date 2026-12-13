@@ -2,7 +2,7 @@
 
 <!-- database book a table -->
 
-create a table names as tables in the database of zaika_db fields are as follow
+create a table names as tables in the database of zaika1_db fields are as follow
 id(int auto-increment)
 table_number(int)
 seats(int)
@@ -10,7 +10,7 @@ status(varchar)
 
 insert 10 tables in tables table. Table 1 to Table 10.
 
-create a table names as user_input in the database of zaika_db fields are as follow
+create a table names as user_input in the database of zaika1_db fields are as follow
 id(int auto-increment)
 table_id(int)
 full_name(varchar)

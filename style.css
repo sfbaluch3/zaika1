@@ -1685,3 +1685,92 @@ textarea.contact-input {
     justify-content: center;
   }
 }
+
+
+/* ==========================================================================
+   PURE CSS INTERACTIVE TABLE SELECTION & FORM CONFIRMATION (NO JAVASCRIPT)
+   ========================================================================== */
+.btn-book-header.active {
+  box-shadow: 0 0 0 2px var(--white);
+}
+
+.inline-gold-link {
+  color: var(--dark-green);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--golden);
+}
+
+.inline-gold-link:hover {
+  color: var(--golden-hover);
+}
+
+.table-status-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--white);
+  border: 1px solid rgba(201, 162, 39, 0.45);
+}
+
+.status-pill-available i {
+  color: #7ee2b8;
+}
+
+.status-pill-total i {
+  color: var(--golden);
+}
+
+.table-radio-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.table-radio-label {
+  position: relative;
+  display: block;
+}
+
+.table-radio-input:checked + .table-chip {
+  border: 2px solid var(--dark-green);
+  background-color: #eef6f3;
+  box-shadow: 0 2px 8px rgba(26, 60, 52, 0.18);
+}
+
+.table-radio-input:focus-visible + .table-chip {
+  outline: 2px solid var(--golden);
+  outline-offset: 2px;
+}
+
+.form-confirm-banner {
+  display: none;
+  padding: 13px 15px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 18px;
+  text-align: left;
+  line-height: 1.5;
+  background-color: #eafaf1;
+  border: 1px solid #27ae60;
+  border-left: 4px solid #1e8449;
+  color: #145a32;
+}
+
+.form-confirm-banner:target {
+  display: block;
+}

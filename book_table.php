@@ -25,7 +25,7 @@ try {
     $pdo = getDB();
 
     // Serialize concurrent requests from the same IP to prevent bot race conditions
-    $lockName = 'zaika_book_' . md5($ip);
+    $lockName = 'zaika1_book_' . md5($ip);
     $lockStmt = $pdo->prepare('SELECT GET_LOCK(?, 5)');
     $lockStmt->execute([$lockName]);
 
@@ -69,7 +69,7 @@ try {
                 // 2. Transaction: duplicate check (phone_number & ipaddress) + table lock + booking insert
                 $pdo->beginTransaction();
 
-                // Allow only one active booking per phone number and prevent duplicates by IP address & phone number
+                // Allow only one active booking per phone number and prevent duplicate bookings by IP address & phone number
                 $dupStmt = $pdo->prepare(
                     "SELECT id
                      FROM user_input
@@ -135,6 +135,8 @@ try {
                             $ip,
                         ]);
 
+                        $bookingId = (int)$pdo->lastInsertId();
+
                         $updateTable = $pdo->prepare("UPDATE tables SET status = 'Booked' WHERE id = ?");
                         $updateTable->execute([$tableId]);
 
@@ -143,6 +145,7 @@ try {
                         $responsePayload = [
                             'success'      => true,
                             'blocked'      => false,
+                            'booking_id'   => $bookingId,
                             'table_id'     => (int)$table['id'],
                             'table_number' => (int)$table['table_number'],
                             'message'      => 'Booking confirmed! Table ' . $table['table_number'] . ' has been reserved successfully.',

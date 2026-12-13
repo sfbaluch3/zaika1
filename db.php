@@ -1,17 +1,17 @@
 <?php
-// Database configuration and shared helpers for Zaika Table Booking
+// Database configuration and shared helpers for Zaika Table Booking (zaika1_db)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
 const DB_HOST = '127.0.0.1';
-const DB_NAME = 'zaika_db';
+const DB_NAME = 'zaika1_db';
 const DB_USER = 'root';
 const DB_PASS = '';
 
 /**
- * Returns a shared PDO connection to zaika_db.
+ * Returns a shared PDO connection to zaika1_db.
  */
 function getDB(): PDO
 {
@@ -46,25 +46,6 @@ function getClientIp(): string
 function normalizePhone(string $phone): string
 {
     return preg_replace('/[^0-9]/', '', trim($phone));
-}
-
-/**
- * Parse a guests string (e.g. "1 Person", "3-4 People", "5-8 People", "10+ People", or "6")
- * into the minimum required table seat count.
- */
-function parseRequiredSeats(string $guests): int
-{
-    $guests = trim($guests);
-    if ($guests === '') {
-        return 0;
-    }
-
-    if (preg_match_all('/\d+/', $guests, $matches) && !empty($matches[0])) {
-        $nums = array_map('intval', $matches[0]);
-        return max($nums);
-    }
-
-    return 0;
 }
 
 /**

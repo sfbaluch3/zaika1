@@ -1,5 +1,7 @@
 # Deployment sensitive details (Never commit or push to any server)
 deploy.md
+images/deploy.md
+**/deploy.md
 
 # Gemini app internal logs/caches
 .gemini/

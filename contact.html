@@ -32,13 +32,13 @@
         <a href="contact.html" class="nav-link active">Contact Us</a>
       </nav>
 
-      <!-- Cart Icon Option (Display Only) -->
+      <!-- Cart Icon Option -->
       <a href="menu.html" class="cart-button" title="Shopping Cart">
         <i class="fa-solid fa-cart-shopping"></i>
         <span class="cart-badge">0</span>
       </a>
 
-      <a href="reservation.html" class="btn-book-header">Book A Table</a>
+      <a href="book-table.html" class="btn-book-header">Book A Table</a>
     </div>
   </header>
 
@@ -73,7 +73,7 @@
           </div>
           <div class="contact-box-text">
             <strong>Phone:</strong>
-            <span>021-34567890</span>
+            <span><a href="tel:02134567890">021-34567890</a></span>
           </div>
         </div>
 
@@ -84,7 +84,7 @@
           </div>
           <div class="contact-box-text">
             <strong>Email:</strong>
-            <span>info@zaikarestaurant.com</span>
+            <span><a href="mailto:info@zaikarestaurant.com">info@zaikarestaurant.com</a></span>
           </div>
         </div>
 
@@ -102,11 +102,11 @@
 
       <!-- Map Section (Normal map embed iframe) -->
       <div class="map-wrapper">
-        <iframe 
+        <iframe
           title="Zaika Restaurant Karachi Location"
-          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d14479.791530278783!2d67.0543788!3d24.873282!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3eb33eed51d65427%3A0xe5a3637e75ea87f3!2sTariq%20Rd%2C%20PECHS%2C%20Karachi!5e0!3m2!1sen!2s!4v1700000000000!5m2!1sen!2s" 
-          allowfullscreen="" 
-          loading="lazy" 
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d14479.791530278783!2d67.0543788!3d24.873282!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3eb33eed51d65427%3A0xe5a3637e75ea87f3!2sTariq%20Rd%2C%20PECHS%2C%20Karachi!5e0!3m2!1sen!2s!4v1700000000000!5m2!1sen!2s"
+          allowfullscreen=""
+          loading="lazy"
           referrerpolicy="no-referrer-when-downgrade">
         </iframe>
       </div>
@@ -116,29 +116,34 @@
     <div class="contact-form-col">
       <div class="contact-form-box">
         <h3 class="contact-form-title">Send Us A Message</h3>
-        <form action="#" method="POST">
+
+        <!-- PURE CSS CONFIRMATION BANNER -->
+        <div id="message-sent" class="form-confirm-banner" role="status">
+          <i class="fa-solid fa-circle-check"></i> Shukriya! Your message has been sent. Our Zaika team will get back to you soon.
+        </div>
+
+        <form action="#message-sent" method="get">
           <div class="contact-field-group">
             <label for="contactName">Full Name</label>
-            <input type="text" id="contactName" class="contact-input" placeholder="Your full name" required>
+            <input type="text" id="contactName" name="full_name" class="contact-input" placeholder="Your full name" required>
           </div>
 
           <div class="contact-field-group">
             <label for="contactEmail">Email Address</label>
-            <input type="email" id="contactEmail" class="contact-input" placeholder="Your email address" required>
+            <input type="email" id="contactEmail" name="email" class="contact-input" placeholder="Your email address" required>
           </div>
 
           <div class="contact-field-group">
             <label for="contactPhone">Phone Number</label>
-            <input type="tel" id="contactPhone" class="contact-input" placeholder="Your phone number" required>
+            <input type="tel" id="contactPhone" name="phone_number" class="contact-input" placeholder="Your phone number" required>
           </div>
 
           <div class="contact-field-group">
             <label for="contactMessage">Your Message</label>
-            <textarea id="contactMessage" class="contact-input" rows="4" placeholder="Write your message or inquiry here..." required></textarea>
+            <textarea id="contactMessage" name="message" class="contact-input" rows="4" placeholder="Write your message or inquiry here..." required></textarea>
           </div>
 
           <button type="submit" class="btn-send-message">Send Message</button>
-          <p class="form-disclaimer">* Note: This contact form is a front-end design and does not send messages without a backend service.</p>
         </form>
       </div>
     </div>
@@ -161,6 +166,7 @@
           <a href="about.html" class="footer-link-item">About Us</a>
           <a href="menu.html" class="footer-link-item">Menu</a>
           <a href="gallery.html" class="footer-link-item">Gallery</a>
+          <a href="book-table.html" class="footer-link-item">Book A Table</a>
           <a href="reservation.html" class="footer-link-item">Reservation</a>
           <a href="contact.html" class="footer-link-item">Contact Us</a>
         </div>

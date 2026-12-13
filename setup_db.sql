@@ -1,9 +1,9 @@
--- Zaika Restaurant Table Booking Database Schema
-CREATE DATABASE IF NOT EXISTS `zaika_db`
+-- Zaika Restaurant Table Booking Database Schema (zaika1_db)
+CREATE DATABASE IF NOT EXISTS `zaika1_db`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE `zaika_db`;
+USE `zaika1_db`;
 
 -- 1. tables
 CREATE TABLE IF NOT EXISTS `tables` (
@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS `tables` (
   `status` VARCHAR(50) NOT NULL DEFAULT 'Available'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Insert 10 tables (Table 1 to Table 10) if not already inserted
+-- Insert 10 tables (Table 1 to Table 10)
 INSERT IGNORE INTO `tables` (`table_number`, `seats`, `status`) VALUES
   (1, 2, 'Available'),
   (2, 2, 'Available'),
