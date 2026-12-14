@@ -50,7 +50,7 @@
         <span id="recentBookingDetails" style="display: block; margin-top: 3px; color: #1A3C34;"></span>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <a href="booking-review.html?view=receipt" class="btn-dark-green" style="padding: 8px 16px; font-size: 12px;"><i class="fa-solid fa-print"></i> Print Confirmation</a>
+        <a href="book-table.html?view=receipt" class="btn-dark-green" style="padding: 8px 16px; font-size: 12px;"><i class="fa-solid fa-print"></i> Print Confirmation</a>
         <a href="#manage-request" class="btn-book-header" style="margin-left: 0; padding: 8px 16px; font-size: 12px;">Update / Cancel</a>
       </div>
     </div>
@@ -344,6 +344,10 @@
               credentials: 'same-origin',
               cache: 'no-store'
             });
+            const ct = res.headers.get('content-type') || '';
+            if (ct.indexOf('application/json') === -1) {
+              throw new Error('Static host mode');
+            }
             const data = await res.json();
 
             reqFeedback.className = 'booking-feedback ' + (data.success ? 'booking-feedback-success' : 'booking-feedback-error');
@@ -354,9 +358,27 @@
               reqForm.reset();
             }
           } catch (err) {
-            reqFeedback.className = 'booking-feedback booking-feedback-error';
-            reqFeedback.textContent = 'Unable to connect to zaika1_db server. Please open via XAMPP at http://localhost/zaika1/index.html.';
-            reqFeedback.style.display = 'block';
+            // Static-host fallback (e.g. GitHub Pages where PHP is not executed)
+            const nameVal = String(formData.get('customer_name') || '').trim();
+            const phoneVal = String(formData.get('phone') || '').trim();
+            const typeVal = String(formData.get('request_type') || 'Update').trim();
+            const msgVal = String(formData.get('message') || '').trim();
+            if (!nameVal || phoneVal.replace(/[^0-9]/g, '').length < 7 || !msgVal) {
+              reqFeedback.className = 'booking-feedback booking-feedback-error';
+              reqFeedback.textContent = 'Please enter your name, a valid phone number, and your request message.';
+              reqFeedback.style.display = 'block';
+            } else {
+              if (typeVal === 'Cancel') {
+                try {
+                  localStorage.removeItem('zaika1_static_booking_store_v1');
+                  localStorage.removeItem('zaikaa_last_confirmed');
+                } catch (e) {}
+              }
+              reqFeedback.className = 'booking-feedback booking-feedback-success';
+              reqFeedback.textContent = 'Your ' + typeVal.toLowerCase() + ' request has been submitted. Our Zaika concierge team will contact you shortly.';
+              reqFeedback.style.display = 'block';
+              reqForm.reset();
+            }
           } finally {
             btnSubmit.disabled = false;
             btnSubmit.textContent = 'Send Request';

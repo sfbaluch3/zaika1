@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Book A Table - ZAIKA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="editorial.css">
+  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="editorial.css?v=5">
 </head>
 <body>
 
@@ -501,6 +501,256 @@
 
       const DRAFT_KEY = 'zaikaa_booking_draft';
       const CONFIRMED_KEY = 'zaikaa_last_confirmed';
+      const STATIC_STORE_KEY = 'zaika1_static_booking_store_v1';
+
+      // Identical catalog/table seed used ONLY when hosted on a static server (e.g. GitHub Pages where PHP does not run)
+      const STATIC_TABLE_OPTIONS = [
+        { id: 1, table_name: 'Single Person', seats: 1, table_count: 1, is_custom: 0, status: 1 },
+        { id: 2, table_name: 'Couple', seats: 2, table_count: 1, is_custom: 0, status: 1 },
+        { id: 3, table_name: '2 Seats', seats: 2, table_count: 1, is_custom: 0, status: 1 },
+        { id: 4, table_name: '3 Seats', seats: 3, table_count: 1, is_custom: 0, status: 1 },
+        { id: 5, table_name: 'Overall Table', seats: 6, table_count: 1, is_custom: 0, status: 1 },
+        { id: 6, table_name: '2 Tables', seats: 8, table_count: 2, is_custom: 0, status: 1 },
+        { id: 7, table_name: '3 Tables', seats: 12, table_count: 3, is_custom: 0, status: 1 },
+        { id: 8, table_name: 'Customize for Party', seats: 10, table_count: 4, is_custom: 1, status: 1 }
+      ];
+
+      const STATIC_RESTAURANT_TABLES = [
+        { id: 1, table_number: 1, seating_capacity: 2, zone: 'Window Corner', status: 1 },
+        { id: 2, table_number: 2, seating_capacity: 2, zone: 'Cozy Alcove', status: 1 },
+        { id: 3, table_number: 3, seating_capacity: 4, zone: 'Main Dining Hall', status: 1 },
+        { id: 4, table_number: 4, seating_capacity: 4, zone: 'Garden View', status: 1 },
+        { id: 5, table_number: 5, seating_capacity: 6, zone: 'Family Hall', status: 1 },
+        { id: 6, table_number: 6, seating_capacity: 6, zone: 'Center Lounge', status: 1 },
+        { id: 7, table_number: 7, seating_capacity: 8, zone: 'Royal Family Section', status: 1 },
+        { id: 8, table_number: 8, seating_capacity: 8, zone: 'Heritage Wing', status: 1 },
+        { id: 9, table_number: 9, seating_capacity: 10, zone: 'Grand Celebration Area', status: 1 },
+        { id: 10, table_number: 10, seating_capacity: 12, zone: 'VIP Private Suite', status: 1 }
+      ];
+
+      const STATIC_MENU_ITEMS = [
+        { id: 1, name: 'Chicken Tikka Pizza (Large)', description: 'Stone-baked crust topped with smoky Karachi chicken tikka, mozzarella, red onions, and jalapenos.', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80', category: 'Pizza', price: 1450 },
+        { id: 2, name: 'Creamy Malai Fajita Pizza', description: 'Rich garlic cream base layered with malai chicken, bell peppers, olives, and melted cheese.', image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80', category: 'Pizza', price: 1550 },
+        { id: 3, name: 'Zinger Crunch Burger', description: 'Golden crispy spiced chicken fillet with cheddar, crisp lettuce, and signature garlic sauce.', image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80', category: 'Burgers', price: 520 },
+        { id: 4, name: 'Smoky Double Beef Burger', description: 'Two flame-grilled beef patties with caramelised onions, melted cheddar, and smoky house dressing.', image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80', category: 'Burgers', price: 780 },
+        { id: 5, name: 'Loaded Masala Cheese Fries', description: 'Crisp golden fries tossed in chaat masala and topped with warm cheddar sauce and jalapenos.', image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80', category: 'Fast Food', price: 420 },
+        { id: 6, name: 'Crispy BBQ Chicken Wings (8 Pcs)', description: 'Double-crisp wings glazed in sweet smoky BBQ sauce served with chilled garlic mayo dip.', image: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=600&q=80', category: 'Fast Food', price: 650 },
+        { id: 7, name: 'Grilled Chicken Club Sandwich', description: 'Triple-decker toasted sandwich stacked with grilled chicken, fried egg, cheese, and coleslaw.', image: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=600&q=80', category: 'Fast Food', price: 580 },
+        { id: 8, name: 'Chicken Malai Boti', description: 'Velvety cream-marinated chicken cubes grilled over live charcoal for tender smoky bites.', image: 'images/bbq.jfif', category: 'BBQ', price: 800 },
+        { id: 9, name: 'Beef Seekh Kabab Plate', description: 'Hand-minced spiced beef skewers char-grilled to perfection and served with mint chutney.', image: 'images/kabab.jfif', category: 'BBQ', price: 620 },
+        { id: 10, name: 'Royal BBQ Family Platter', description: 'A lavish sharing platter of Malai Boti, Seekh Kabab, Chicken Tikka, paratha, and chutneys.', image: 'images/platter bbq.jfif', category: 'BBQ', price: 2400 },
+        { id: 11, name: 'Charcoal Chicken Tikka', description: 'Classic Burns Road style spiced quarter chicken char-grilled with smoky lemon finish.', image: 'images/tikka.jfif', category: 'BBQ', price: 480 },
+        { id: 12, name: 'Chicken Manchurian with Egg Fried Rice', description: 'Tangy wok-tossed chicken in rich garlic-tomato gravy paired with aromatic egg fried rice.', image: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=600&q=80', category: 'Chinese', price: 950 },
+        { id: 13, name: 'Special Chicken Chow Mein', description: 'Stir-fried noodles tossed with tender chicken strips, crisp vegetables, and dark soy glaze.', image: 'https://images.unsplash.com/photo-1617093727343-374698b1b08d?auto=format&fit=crop&w=600&q=80', category: 'Chinese', price: 850 },
+        { id: 14, name: 'Szechuan Chili Dry Beef', description: 'Crispy beef strips wok-seared with green chillies, ginger, garlic, and toasted sesame.', image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=600&q=80', category: 'Chinese', price: 1150 },
+        { id: 15, name: 'Special ZAIKA Chicken Biryani', description: 'Fragrant aged basmati rice layered with saffron and spiced Karachi chicken cooked on dum.', image: 'images/chicken biryani.jpg', category: 'Pakistani Food', price: 450 },
+        { id: 16, name: 'Traditional Mutton Karahi (Full)', description: 'Authentic desi ghee mutton karahi simmered with vine tomatoes, ginger, and crushed coriander.', image: 'images/mutton karahi.jfif', category: 'Pakistani Food', price: 1850 },
+        { id: 17, name: 'Chicken White Karahi', description: 'Creamy mild wok-cooked chicken karahi finished with fresh dairy cream and crushed white pepper.', image: 'images/white karahi.jfif', category: 'Pakistani Food', price: 1400 },
+        { id: 18, name: 'Karachi Beef Dum Biryani', description: 'Rich aromatic beef dum biryani prepared with slow-braised cuts and signature Karachi masala.', image: 'images/beef biryani.jfif', category: 'Pakistani Food', price: 550 },
+        { id: 19, name: 'Fresh Mango Shake', description: 'Thick chilled mango shake blended from sweet seasonal Sindhri mangoes.', image: 'images/mango.jfif', category: 'Drinks', price: 280 },
+        { id: 20, name: 'Mint Margarita', description: 'Refreshing crushed ice blend of fresh Karachi lime, garden mint leaves, and black salt.', image: 'images/lime.jfif', category: 'Drinks', price: 250 },
+        { id: 21, name: 'Sweet Desi Lassi', description: 'Traditional whipped yogurt lassi served chilled with a light creamy froth.', image: 'images/lassi.jfif', category: 'Drinks', price: 260 },
+        { id: 22, name: 'Chilled Soft Drink', description: 'Ice-cold soft drinks served fresh in chilled glassware.', image: 'images/cola.jfif', category: 'Drinks', price: 140 },
+        { id: 23, name: 'Shahi Badami Kheer', description: 'Slow-simmered traditional rice pudding infused with cardamom and garnished with pistachios.', image: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=600&q=80', category: 'Desserts', price: 350 },
+        { id: 24, name: 'Molten Chocolate Lava Cake', description: 'Warm dark chocolate cake with a flowing fudgy center served with vanilla cream.', image: 'https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=600&q=80', category: 'Desserts', price: 590 }
+      ];
+
+      let isStaticHost = false;
+
+      function getStaticStore() {
+        try {
+          const raw = localStorage.getItem(STATIC_STORE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.bookings)) return parsed;
+          }
+        } catch (e) {}
+        return { bookings: [], reserved_slots: [], session: { session_id: '', expires_at: 0 } };
+      }
+
+      function saveStaticStore(store) {
+        try { localStorage.setItem(STATIC_STORE_KEY, JSON.stringify(store)); } catch (e) {}
+      }
+
+      function getStaticSession(store) {
+        const nowMs = Date.now();
+        if (!store.session || !store.session.session_id || store.session.expires_at <= nowMs) {
+          const rand = Math.random().toString(16).slice(2, 10) + Date.now().toString(16);
+          store.session = { session_id: 'ZK-' + rand, expires_at: nowMs + 60 * 60 * 1000 };
+          saveStaticStore(store);
+        }
+        return {
+          session_id: store.session.session_id,
+          remaining_seconds: Math.max(60, Math.ceil((store.session.expires_at - nowMs) / 1000))
+        };
+      }
+
+      function buildStaticBookingData(date, time, tableOptionId) {
+        const store = getStaticStore();
+        const session = getStaticSession(store);
+        const bookedIds = {};
+        (store.reserved_slots || []).forEach(function (s) {
+          if (date && time && s.booking_date === date && s.booking_time === time && s.status === 'Reserved') {
+            bookedIds[Number(s.restaurant_table_id)] = true;
+          }
+        });
+        const tables = STATIC_RESTAURANT_TABLES.map(function (t) {
+          const isBooked = Boolean(bookedIds[t.id]);
+          return Object.assign({}, t, { is_booked: isBooked, availability: isBooked ? 'Booked' : 'Available' });
+        });
+        const bookedSlots = (store.reserved_slots || []).filter(function (s) {
+          return s.status === 'Reserved' && (!tableOptionId || Number(s.table_option_id) === Number(tableOptionId));
+        });
+        const existing = (store.bookings || []).find(function (b) { return b.status !== 'Cancelled'; }) || null;
+        return {
+          success: true,
+          session: session,
+          table_options: STATIC_TABLE_OPTIONS,
+          restaurant_tables: tables,
+          booked_slots: bookedSlots,
+          menu_items: STATIC_MENU_ITEMS,
+          ip_has_booking: existing !== null,
+          existing_booking: existing
+        };
+      }
+
+      function confirmStaticBooking(payload) {
+        const store = getStaticStore();
+        const session = getStaticSession(store);
+        const existing = (store.bookings || []).find(function (b) { return b.status !== 'Cancelled'; });
+        if (existing) {
+          return {
+            ok: false,
+            data: {
+              success: false,
+              inserted: false,
+              error_type: 'duplicate_ip',
+              message: 'A reservation from your browser already exists (' + existing.booking_code + '). Each user can book only one table. Use the message box on the Home Page to request updates or cancellation.'
+            }
+          };
+        }
+
+        const opt = STATIC_TABLE_OPTIONS.find(function (o) { return Number(o.id) === Number(payload.table_option_id); }) || STATIC_TABLE_OPTIONS[0];
+        let tbl = STATIC_RESTAURANT_TABLES.find(function (t) { return Number(t.id) === Number(payload.restaurant_table_id); });
+        if (!tbl) {
+          tbl = STATIC_RESTAURANT_TABLES.find(function (t) {
+            return !(store.reserved_slots || []).some(function (s) {
+              return s.booking_date === payload.booking_date && s.booking_time === payload.booking_time && Number(s.restaurant_table_id) === t.id && s.status === 'Reserved';
+            });
+          });
+        }
+
+        const slotTaken = !tbl || (store.reserved_slots || []).some(function (s) {
+          return s.booking_date === payload.booking_date && s.booking_time === payload.booking_time && Number(s.restaurant_table_id) === tbl.id && s.status === 'Reserved';
+        });
+        if (slotTaken) {
+          return {
+            ok: false,
+            data: {
+              success: false,
+              inserted: false,
+              error_type: 'slot_booked',
+              message: 'Please select another date or time. This table is already booked.'
+            }
+          };
+        }
+
+        const verifiedItems = [];
+        let foodTotal = 0;
+        (payload.food_items || []).forEach(function (ci) {
+          const mi = STATIC_MENU_ITEMS.find(function (m) { return Number(m.id) === Number(ci.id); });
+          const qty = Math.max(0, parseInt(ci.quantity || ci.qty || 0, 10));
+          if (mi && qty > 0) {
+            const sub = mi.price * qty;
+            foodTotal += sub;
+            verifiedItems.push({ menu_item_id: mi.id, item_name: mi.name, category: mi.category, unit_price: mi.price, quantity: qty, subtotal: sub });
+          }
+        });
+
+        const code = 'ZAIKAA-' + payload.booking_date.replace(/-/g, '') + '-' + Math.random().toString(16).slice(2, 6).toUpperCase();
+        const bookingObj = {
+          id: (store.bookings.length || 0) + 1,
+          booking_code: code,
+          customer_name: payload.customer_name,
+          phone: payload.phone,
+          booking_date: payload.booking_date,
+          booking_time: payload.booking_time,
+          table_option: opt.table_name,
+          custom_persons: payload.custom_persons || null,
+          table_number: tbl.table_number,
+          seating_capacity: tbl.seating_capacity,
+          zone: tbl.zone,
+          food_items: verifiedItems,
+          food_total: foodTotal,
+          status: 'Confirmed',
+          session_id: session.session_id
+        };
+
+        store.bookings.push(bookingObj);
+        store.reserved_slots.push({
+          booking_id: bookingObj.id,
+          booking_date: payload.booking_date,
+          booking_time: payload.booking_time,
+          table_option_id: opt.id,
+          restaurant_table_id: tbl.id,
+          table_number: tbl.table_number,
+          status: 'Reserved'
+        });
+        saveStaticStore(store);
+
+        return {
+          ok: true,
+          data: {
+            success: true,
+            inserted: true,
+            message: 'Thank you for booking! Please save or print your confirmation.',
+            notice: 'Thank you for booking! Please save or print your confirmation.',
+            booking: bookingObj
+          }
+        };
+      }
+
+      async function fetchBookingApi(queryString) {
+        if (!isStaticHost) {
+          try {
+            const res = await fetch('api_booking_data.php' + (queryString || ''), {
+              credentials: 'same-origin',
+              cache: 'no-store'
+            });
+            const ct = res.headers.get('content-type') || '';
+            if (ct.indexOf('application/json') !== -1) {
+              return await res.json();
+            }
+            isStaticHost = true;
+          } catch (e) {
+            isStaticHost = true;
+          }
+        }
+        const sp = new URLSearchParams((queryString || '').replace(/^\?/, ''));
+        return buildStaticBookingData(sp.get('date') || '', sp.get('time') || '', sp.get('table_option_id') || '');
+      }
+
+      async function submitConfirmApi(payload) {
+        if (!isStaticHost) {
+          try {
+            const res = await fetch('api_confirm_booking.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              cache: 'no-store',
+              body: JSON.stringify(payload)
+            });
+            const ct = res.headers.get('content-type') || '';
+            if (ct.indexOf('application/json') !== -1) {
+              return { ok: res.ok, data: await res.json() };
+            }
+            isStaticHost = true;
+          } catch (e) {
+            isStaticHost = true;
+          }
+        }
+        return confirmStaticBooking(payload);
+      }
 
       const TIME_SLOTS = [
         { val: '12:00', label: '12:00 PM' },
@@ -812,11 +1062,7 @@
 
       async function fetchBookedSlots(optionId) {
         try {
-          const res = await fetch('api_booking_data.php?table_option_id=' + encodeURIComponent(optionId), {
-            credentials: 'same-origin',
-            cache: 'no-store'
-          });
-          const data = await res.json();
+          const data = await fetchBookingApi('?table_option_id=' + encodeURIComponent(optionId));
           if (data.success) {
             state.optionBookedSlots = data.booked_slots || [];
             renderBookedSlotsTags();
@@ -888,25 +1134,19 @@
         btnQuickBook.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Booking...';
 
         try {
-          const res = await fetch('api_confirm_booking.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
-            cache: 'no-store',
-            body: JSON.stringify({
-              customer_name: state.customerName,
-              phone: state.phone,
-              booking_date: state.bookingDate,
-              booking_time: state.bookingTime,
-              table_option_id: state.selectedOptionId,
-              restaurant_table_id: state.selectedTable ? state.selectedTable.id : 0,
-              custom_persons: state.customPersons,
-              food_items: state.cart
-            })
+          const result = await submitConfirmApi({
+            customer_name: state.customerName,
+            phone: state.phone,
+            booking_date: state.bookingDate,
+            booking_time: state.bookingTime,
+            table_option_id: state.selectedOptionId,
+            restaurant_table_id: state.selectedTable ? state.selectedTable.id : 0,
+            custom_persons: state.customPersons,
+            food_items: state.cart
           });
-          const data = await res.json();
+          const data = result.data;
 
-          if (res.ok && data.success === true && data.inserted === true && data.booking) {
+          if (result.ok && data.success === true && data.inserted === true && data.booking) {
             try {
               localStorage.setItem(CONFIRMED_KEY, JSON.stringify(data.booking));
               sessionStorage.removeItem(DRAFT_KEY);
@@ -920,7 +1160,7 @@
             btnQuickBook.innerHTML = '<i class="fa-solid fa-check"></i> Book Your Table';
           }
         } catch (err) {
-          showStep1Feedback('Database connection error. Please open via XAMPP at http://localhost/zaika1/book-table.html.', false);
+          showStep1Feedback('Could not complete booking right now. Please try again.', false);
           btnQuickBook.disabled = false;
           btnStep1Continue.disabled = false;
           btnQuickBook.innerHTML = '<i class="fa-solid fa-check"></i> Book Your Table';
@@ -1036,9 +1276,7 @@
         tdTime.textContent = formatTime12(state.bookingTime);
 
         try {
-          const url = 'api_booking_data.php?date=' + encodeURIComponent(state.bookingDate) + '&time=' + encodeURIComponent(state.bookingTime);
-          const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
-          const data = await res.json();
+          const data = await fetchBookingApi('?date=' + encodeURIComponent(state.bookingDate) + '&time=' + encodeURIComponent(state.bookingTime));
 
           if (!data.success) {
             step2Alert.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>' + (data.message || 'Unable to load floor plan.') + '</span>';
@@ -1058,7 +1296,7 @@
           btnStep2Continue.disabled = !state.selectedTable;
           renderFloorTables();
         } catch (err) {
-          step2Alert.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>Unable to load live tables from zaika1_db.</span>';
+          step2Alert.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>Unable to load table availability right now. Please try again.</span>';
           step2Alert.style.display = 'flex';
         }
       }
@@ -1243,74 +1481,26 @@
         btnConfirmFinal.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Confirming...';
 
         try {
-          const res = await fetch('api_confirm_booking.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
-            cache: 'no-store',
-            body: JSON.stringify({
-              customer_name: state.customerName,
-              phone: state.phone,
-              booking_date: state.bookingDate,
-              booking_time: state.bookingTime,
-              table_option_id: state.selectedOptionId,
-              restaurant_table_id: state.selectedTable ? state.selectedTable.id : 0,
-              custom_persons: state.customPersons,
-              food_items: state.cart
-            })
+          const result = await submitConfirmApi({
+            customer_name: state.customerName,
+            phone: state.phone,
+            booking_date: state.bookingDate,
+            booking_time: state.bookingTime,
+            table_option_id: state.selectedOptionId,
+            restaurant_table_id: state.selectedTable ? state.selectedTable.id : 0,
+            custom_persons: state.customPersons,
+            food_items: state.cart
           });
+          const data = result.data;
 
-          const contentType = res.headers.get('content-type') || '';
-          if (contentType.indexOf('application/json') === -1) {
-            throw new Error('Non-JSON server response');
-          }
-
-          const data = await res.json();
-
-          if (res.ok && data.success === true && data.inserted === true && data.booking) {
+          if (result.ok && data.success === true && data.inserted === true && data.booking) {
             const b = data.booking;
             try {
               localStorage.setItem(CONFIRMED_KEY, JSON.stringify(b));
               sessionStorage.removeItem(DRAFT_KEY);
             } catch (e) {}
 
-            // Show Printable Confirmation
-            reviewBox.style.display = 'none';
-            confirmedBox.style.display = 'block';
-
-            // Mark all 4 progress steps completed
-            progressBtns.forEach(function (btn) {
-              btn.classList.remove('is-active');
-              btn.classList.add('is-done');
-              btn.querySelector('.zk-step-num').innerHTML = '<i class="fa-solid fa-check"></i>';
-            });
-
-            document.getElementById('confCodeBadge').textContent = b.booking_code;
-            document.getElementById('confName').textContent = b.customer_name;
-            document.getElementById('confPhone').textContent = b.phone;
-            document.getElementById('confDate').textContent = b.booking_date;
-            document.getElementById('confTime').textContent = formatTime12(b.booking_time);
-            document.getElementById('confOption').textContent = b.table_option + (b.custom_persons ? (' (' + b.custom_persons + ' Guests)') : '');
-            document.getElementById('confTable').textContent = 'Table ' + b.table_number + ' (' + b.seating_capacity + ' Seats · ' + b.zone + ')';
-            document.getElementById('confFoodWrap').innerHTML = buildFoodSummaryHtml(b.food_items || []);
-
-            let sec = 8;
-            const timerEl = document.getElementById('confRedirectTimer');
-            timerEl.textContent = 'Redirecting to Home Page in ' + sec + 's...';
-            const iv = setInterval(function () {
-              sec -= 1;
-              if (sec <= 0) {
-                clearInterval(iv);
-                window.location.href = 'index.html';
-              } else {
-                timerEl.textContent = 'Redirecting to Home Page in ' + sec + 's...';
-              }
-            }, 1000);
-
-            btnPrintReceipt.addEventListener('click', function () {
-              clearInterval(iv);
-              timerEl.textContent = 'Auto-redirect paused for printing.';
-            });
+            showConfirmedReceiptView(b, true);
           } else {
             step4Alert.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>' + (data.message || 'Could not confirm booking.') + '</span>';
             step4Alert.style.display = 'flex';
@@ -1318,12 +1508,58 @@
             btnConfirmFinal.innerHTML = '<i class="fa-solid fa-check-double"></i> Confirm Reservation';
           }
         } catch (err) {
-          step4Alert.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>Database connection error: booking was NOT saved. Please open via XAMPP at http://localhost/zaika1/book-table.html.</span>';
+          step4Alert.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>Could not confirm booking right now. Please try again.</span>';
           step4Alert.style.display = 'flex';
           btnConfirmFinal.disabled = false;
           btnConfirmFinal.innerHTML = '<i class="fa-solid fa-check-double"></i> Confirm Reservation';
         }
       });
+
+      function showConfirmedReceiptView(b, autoRedirect) {
+        Object.keys(panels).forEach(function (k) {
+          panels[k].classList.toggle('is-visible', Number(k) === 4);
+        });
+        reviewBox.style.display = 'none';
+        confirmedBox.style.display = 'block';
+
+        progressBtns.forEach(function (btn) {
+          btn.classList.remove('is-active');
+          btn.classList.add('is-done');
+          btn.disabled = true;
+          btn.querySelector('.zk-step-num').innerHTML = '<i class="fa-solid fa-check"></i>';
+        });
+
+        document.getElementById('confCodeBadge').textContent = b.booking_code;
+        document.getElementById('confName').textContent = b.customer_name;
+        document.getElementById('confPhone').textContent = b.phone;
+        document.getElementById('confDate').textContent = b.booking_date;
+        document.getElementById('confTime').textContent = formatTime12(b.booking_time);
+        document.getElementById('confOption').textContent = (b.table_option || 'Standard') + (b.custom_persons ? (' (' + b.custom_persons + ' Guests)') : '');
+        document.getElementById('confTable').textContent = 'Table ' + b.table_number + ' (' + b.seating_capacity + ' Seats · ' + (b.zone || 'Dining Hall') + ')';
+        document.getElementById('confFoodWrap').innerHTML = buildFoodSummaryHtml(b.food_items || []);
+
+        const timerEl = document.getElementById('confRedirectTimer');
+        if (autoRedirect) {
+          let sec = 8;
+          timerEl.textContent = 'Redirecting to Home Page in ' + sec + 's...';
+          const iv = setInterval(function () {
+            sec -= 1;
+            if (sec <= 0) {
+              clearInterval(iv);
+              window.location.href = 'index.html';
+            } else {
+              timerEl.textContent = 'Redirecting to Home Page in ' + sec + 's...';
+            }
+          }, 1000);
+
+          btnPrintReceipt.addEventListener('click', function () {
+            clearInterval(iv);
+            timerEl.textContent = 'Auto-redirect paused for printing.';
+          });
+        } else {
+          timerEl.textContent = '';
+        }
+      }
 
       btnPrintReceipt.addEventListener('click', function () {
         window.print();
@@ -1333,6 +1569,17 @@
          INITIALIZATION (LOAD OPTIONS, TABLES, MENU, SESSION & IP CHECK)
          ================================================================== */
       (async function init() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('view') === 'receipt') {
+          try {
+            const savedConf = localStorage.getItem(CONFIRMED_KEY);
+            if (savedConf) {
+              showConfirmedReceiptView(JSON.parse(savedConf), false);
+              return;
+            }
+          } catch (e) {}
+        }
+
         const draft = loadDraft();
         state.bookingDate = draft.booking_date || todayStr;
         state.bookingTime = draft.booking_time || '19:00';
@@ -1348,11 +1595,10 @@
         if (state.customPersons) customPersonsEl.value = String(state.customPersons);
 
         try {
-          const res = await fetch('api_booking_data.php', { credentials: 'same-origin', cache: 'no-store' });
-          const data = await res.json();
+          const data = await fetchBookingApi('');
 
           if (!data.success) {
-            showStep1Feedback(data.message || 'Unable to connect to zaika1_db.', false);
+            showStep1Feedback(data.message || 'Unable to load booking availability.', false);
             return;
           }
 
@@ -1375,14 +1621,14 @@
               '<i class="fa-solid fa-circle-info"></i>' +
               '<span>An active reservation (<strong>' + data.existing_booking.booking_code + '</strong> · Table ' +
               data.existing_booking.table_number + ' on ' + data.existing_booking.booking_date +
-              ') is already registered from your IP address. Each IP address can book only one table. ' +
+              ') is already registered. Each user can book only one table. ' +
               '<a href="index.html#manage-request" style="text-decoration:underline;font-weight:700;">Request update or cancellation on Home Page.</a></span>';
             ipWarningAlert.style.display = 'flex';
           }
 
           renderOptions(state.tableOptions, draft.table_option_id);
         } catch (err) {
-          showStep1Feedback('Unable to connect to zaika1_db. Please open via XAMPP at http://localhost/zaika1/book-table.html.', false);
+          showStep1Feedback('Unable to initialize booking schedule. Please refresh and try again.', false);
         }
       })();
     })();
