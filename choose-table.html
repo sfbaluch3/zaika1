@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Choose Your Restaurant Table - ZAIKA Restaurant</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="editorial.css">
+</head>
+<body>
+
+  <!-- HEADER (EXACT EXISTING ZAIKA HEADER) -->
+  <header class="site-header">
+    <a href="index.html" class="logo-container">
+      <span class="logo-title">ZAIKA</span>
+      <span class="logo-subtitle">Taste of Karachi</span>
+    </a>
+
+    <!-- Pure CSS Hamburger Toggle -->
+    <input type="checkbox" id="nav-toggle" class="nav-toggle-input">
+    <label for="nav-toggle" class="mobile-toggle" aria-label="Toggle Navigation">
+      <i class="fa-solid fa-bars"></i>
+    </label>
+
+    <div class="nav-wrapper">
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="about.html" class="nav-link">About Us</a>
+        <a href="menu.html" class="nav-link">Menu</a>
+        <a href="gallery.html" class="nav-link">Gallery</a>
+        <a href="reservation.html" class="nav-link">Reservation</a>
+        <a href="contact.html" class="nav-link">Contact Us</a>
+      </nav>
+
+      <!-- Cart Icon Option -->
+      <a href="menu.html" class="cart-button" title="Shopping Cart">
+        <i class="fa-solid fa-cart-shopping"></i>
+        <span class="cart-badge">0</span>
+      </a>
+
+      <a href="book-table.html" class="btn-book-header active">Book A Table</a>
+    </div>
+  </header>
+
+  <!-- TOP-VIEW ARCHITECTURAL FLOOR PLAN STAGE -->
+  <main class="fp-page-stage">
+    <div class="fp-shell">
+
+      <!-- VERTICAL PROGRESS INDICATOR -->
+      <aside class="fp-vrail-card" aria-label="Booking Progress">
+        <div class="tb-vstepper">
+          <div>
+            <div class="tb-vstepper-label">Reservation Steps</div>
+            <div class="tb-vsteps-list">
+              <a href="book-table.html" class="tb-vstep done">
+                <span class="tb-vstep-dot"><i class="fa-solid fa-check"></i></span>
+                <div class="tb-vstep-info">
+                  <strong>Guest Details</strong>
+                  <span>Completed</span>
+                </div>
+              </a>
+
+              <div class="tb-vstep active">
+                <span class="tb-vstep-dot">2</span>
+                <div class="tb-vstep-info">
+                  <strong>Floor Plan</strong>
+                  <span>Select a table</span>
+                </div>
+              </div>
+
+              <div class="tb-vstep">
+                <span class="tb-vstep-dot">3</span>
+                <div class="tb-vstep-info">
+                  <strong>Food Menu</strong>
+                  <span>Optional dishes</span>
+                </div>
+              </div>
+
+              <div class="tb-vstep">
+                <span class="tb-vstep-dot">4</span>
+                <div class="tb-vstep-info">
+                  <strong>Confirmation</strong>
+                  <span>Save &amp; print</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tb-vstep-session" id="slotSummaryRail">
+            <i class="fa-solid fa-calendar-day"></i>
+            <span>Loading slot...</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- OPEN ARCHITECTURAL FLOOR PLAN AREA -->
+      <section>
+        <div class="fp-header-bar">
+          <div>
+            <span class="ed-eyebrow">Step 02 · Interactive Dining Floor Plan</span>
+            <h1 class="ed-heading" style="font-size: 38px;">Choose Your Restaurant Table</h1>
+            <p class="ed-subtext">Click any table on our top-view architectural layout to inspect seating capacity and select your spot.</p>
+          </div>
+
+          <div class="fp-legend-pills">
+            <span class="fp-legend-pill"><span class="fp-dot green"></span> Available</span>
+            <span class="fp-legend-pill"><span class="fp-dot red"></span> Booked</span>
+            <span class="fp-legend-pill"><span class="fp-dot orange"></span> Selected</span>
+          </div>
+        </div>
+
+        <div id="floorplanAlert" class="ed-alert ed-alert-error" style="display: none;" role="alert"></div>
+
+        <!-- TOP-VIEW RESTAURANT INTERIOR BLUEPRINT -->
+        <div class="fp-blueprint-scroll">
+          <div class="fp-blueprint" id="fpBlueprint">
+            <!-- Window Wall (Left) -->
+            <div class="fp-window-wall" title="Tariq Road Panoramic Windows"></div>
+
+            <!-- Live Kitchen & Charcoal BBQ Pass (Top) -->
+            <div class="fp-fixture fp-kitchen-bar">
+              <i class="fa-solid fa-fire-burner" style="color: var(--tb-gold);"></i>
+              <span>Open Charcoal Kitchen &amp; Chef's Pass</span>
+            </div>
+
+            <!-- Walkways -->
+            <div class="fp-walkway-v"></div>
+            <div class="fp-walkway-h"></div>
+            <div class="fp-walkway-label">Main Dining Walkway</div>
+
+            <!-- Decorative Seating Zones -->
+            <div class="fp-zone-box" style="left: 26px; top: 64px; width: 39%; height: 40%;">
+              <span class="fp-zone-tag">Window Bistro &amp; Alcove</span>
+            </div>
+            <div class="fp-zone-box" style="right: 22px; top: 64px; width: 44%; height: 40%;">
+              <span class="fp-zone-tag">Main Hall &amp; Garden Terrace</span>
+            </div>
+            <div class="fp-zone-box" style="left: 26px; bottom: 72px; width: 39%; height: 34%;">
+              <span class="fp-zone-tag">Family Hall &amp; Heritage Wing</span>
+            </div>
+            <div class="fp-zone-box" style="right: 22px; bottom: 72px; width: 44%; height: 34%;">
+              <span class="fp-zone-tag">Royal Celebration &amp; VIP Suite</span>
+            </div>
+
+            <!-- Decorative Top-View Potted Plants -->
+            <div class="fp-plant" style="left: 34px; top: 300px;" title="Indoor Palm"><i class="fa-solid fa-leaf"></i></div>
+            <div class="fp-plant" style="left: 41.5%; top: 72px;" title="Potted Plant"><i class="fa-solid fa-seedling"></i></div>
+            <div class="fp-plant" style="left: 52.5%; top: 72px;" title="Potted Plant"><i class="fa-solid fa-seedling"></i></div>
+            <div class="fp-plant" style="right: 32px; top: 300px;" title="Garden Greenery"><i class="fa-solid fa-leaf"></i></div>
+            <div class="fp-plant" style="left: 41.5%; bottom: 76px;" title="Potted Plant"><i class="fa-solid fa-leaf"></i></div>
+            <div class="fp-plant" style="left: 52.5%; bottom: 76px;" title="Potted Plant"><i class="fa-solid fa-leaf"></i></div>
+            <div class="fp-plant" style="right: 32px; bottom: 20px;" title="Lobby Planter"><i class="fa-solid fa-seedling"></i></div>
+
+            <!-- Reception & Entrance -->
+            <div class="fp-fixture fp-reception">
+              <i class="fa-solid fa-bell-concierge" style="color: var(--tb-gold);"></i>
+              <span>Host Desk</span>
+            </div>
+            <div class="fp-fixture fp-entrance">
+              <i class="fa-solid fa-door-open"></i>
+              <span>Main Entrance</span>
+            </div>
+
+            <!-- 10 Dynamic Tables Injected Here -->
+            <div id="fpTablesLayer"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- SLIDE-IN TABLE DETAILS SIDE PANEL (OPENS WHEN CLICKING ANY TABLE) -->
+  <div class="fp-drawer-backdrop" id="sideBackdrop"></div>
+  <aside class="fp-side-panel" id="sidePanel" role="dialog" aria-modal="true" aria-label="Table Details">
+    <div class="fp-side-head">
+      <div>
+        <div style="font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; color: rgba(255,248,231,0.75);">Table Information</div>
+        <h3 id="spTitle">Table —</h3>
+      </div>
+      <button type="button" class="fp-side-close" id="spCloseBtn" aria-label="Close panel">&times;</button>
+    </div>
+
+    <div class="fp-side-body">
+      <div id="spStatusPill" class="fp-status-pill avail">Available</div>
+      <p id="spDesc" style="font-size: 13px; color: var(--tb-muted); margin-bottom: 18px;"></p>
+
+      <div id="spBookedAlert" class="ed-alert ed-alert-error" style="display: none;">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>Please select another date or time. This table is already booked.</span>
+      </div>
+
+      <div class="tdp-meta-list">
+        <div class="tdp-meta-row"><span>Table Number</span><strong id="spTableNum">—</strong></div>
+        <div class="tdp-meta-row"><span>Seating Capacity</span><strong id="spCapacity">—</strong></div>
+        <div class="tdp-meta-row"><span>Availability</span><strong id="spAvail">—</strong></div>
+        <div class="tdp-meta-row"><span>Dining Zone</span><strong id="spZone">—</strong></div>
+        <div class="tdp-meta-row"><span>Arrangement</span><strong id="spShape">—</strong></div>
+        <div class="tdp-meta-row"><span>Booking Date</span><strong id="spDate">—</strong></div>
+        <div class="tdp-meta-row"><span>Booking Time</span><strong id="spTime">—</strong></div>
+      </div>
+
+      <button type="button" id="spSelectBtn" class="btn-golden-orange" style="width: 100%; margin-bottom: 10px;">
+        <i class="fa-solid fa-check-circle"></i> Select This Table
+      </button>
+      <button type="button" id="spCancelBtn" class="btn-outline-dark" style="width: 100%;">
+        Keep Exploring Floor Plan
+      </button>
+    </div>
+  </aside>
+
+  <!-- STICKY BOTTOM SUMMARY PANEL (SHOWN AFTER SELECTING A TABLE) -->
+  <div class="fp-bottom-bar" id="bottomSummaryBar">
+    <div class="fp-bottom-inner">
+      <div class="fp-bottom-meta">
+        <div class="fp-bottom-badge" id="bottomTableBadge">Table —</div>
+        <div class="fp-bottom-text">
+          <strong id="bottomTableTitle">Selected Table</strong>
+          <span id="bottomTableSub">Seating capacity &amp; schedule</span>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <a href="book-table.html" class="btn-outline-light" style="padding: 11px 20px;">
+          <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+        <button type="button" id="btnBottomContinue" class="btn-golden-orange">
+          Continue to Menu <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER SECTION (EXACT EXISTING ZAIKA FOOTER) -->
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h3 class="footer-logo">ZAIKA</h3>
+        <p class="footer-about-text">Zaika mein hum Karachi ka asli desi zaiqa aap tak pohanchate hain. Fresh ingredients, traditional masalay aur dil se banaya gaya khana hamari pehchan hai.</p>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-col-title">Quick Links</h4>
+        <div class="footer-links-list">
+          <a href="index.html" class="footer-link-item">Home</a>
+          <a href="about.html" class="footer-link-item">About Us</a>
+          <a href="menu.html" class="footer-link-item">Menu</a>
+          <a href="gallery.html" class="footer-link-item">Gallery</a>
+          <a href="book-table.html" class="footer-link-item">Book A Table</a>
+          <a href="reservation.html" class="footer-link-item">Reservation</a>
+          <a href="contact.html" class="footer-link-item">Contact Us</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-col-title">Contact Us</h4>
+        <div class="footer-contact-details">
+          <div class="footer-contact-line"><i class="fa-solid fa-location-dot"></i><span>Address: Main Tariq Road, Karachi</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-phone"></i><span>Phone: 021-34567890</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-envelope"></i><span>Email: info@zaikarestaurant.com</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-clock"></i><span>Opening Hours: 12pm - 12am</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-copyright">© 2026 Zaika Restaurant. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const DRAFT_KEY = 'zaikaa_booking_draft';
+
+      function loadDraft() {
+        try {
+          const raw = sessionStorage.getItem(DRAFT_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveDraft(patch) {
+        const merged = Object.assign({}, loadDraft(), patch);
+        try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(merged)); } catch (e) {}
+        return merged;
+      }
+
+      const draft = loadDraft();
+      if (!draft.booking_date || !draft.booking_time || !draft.customer_name) {
+        window.location.href = 'book-table.html';
+        return;
+      }
+
+      // Unique non-grid architectural coordinates & shapes for all 10 tables
+      const FLOOR_LAYOUT = {
+        1:  { left: '12%', top: '22%', shape: 'shape-round-sm',  label: 'Circular Window Bistro',    chairs: 'c2' },
+        2:  { left: '31%', top: '20%', shape: 'shape-round-sm',  label: 'Cozy Alcove Round',         chairs: 'c2' },
+        3:  { left: '22%', top: '39%', shape: 'shape-round-md',  label: 'Round Dining Table',        chairs: 'c4' },
+        4:  { left: '64%', top: '23%', shape: 'shape-oval',      label: 'Garden Oval Table',         chairs: 'c4' },
+        5:  { left: '84%', top: '23%', shape: 'shape-square',    label: 'Square Lounge Table',       chairs: 'r6' },
+        6:  { left: '74%', top: '41%', shape: 'shape-rect-wide', label: 'Center Dining Rectangle',   chairs: 'r6' },
+        7:  { left: '16%', top: '72%', shape: 'shape-rect-wide', label: 'Family Hall Table',         chairs: 'r8' },
+        8:  { left: '34%', top: '76%', shape: 'shape-oval',      label: 'Heritage Oval Seating',     chairs: 'r8' },
+        9:  { left: '66%', top: '72%', shape: 'shape-banquet',   label: 'Grand Celebration Table',   chairs: 'b10' },
+        10: { left: '86%', top: '76%', shape: 'shape-banquet',   label: 'VIP Private Suite Banquet', chairs: 'b12' }
+      };
+
+      const fpTablesLayer    = document.getElementById('fpTablesLayer');
+      const floorplanAlert   = document.getElementById('floorplanAlert');
+      const slotSummaryRail  = document.getElementById('slotSummaryRail');
+
+      const sideBackdrop     = document.getElementById('sideBackdrop');
+      const sidePanel        = document.getElementById('sidePanel');
+      const spCloseBtn       = document.getElementById('spCloseBtn');
+      const spCancelBtn      = document.getElementById('spCancelBtn');
+      const spSelectBtn      = document.getElementById('spSelectBtn');
+      const spTitle          = document.getElementById('spTitle');
+      const spStatusPill     = document.getElementById('spStatusPill');
+      const spDesc           = document.getElementById('spDesc');
+      const spBookedAlert    = document.getElementById('spBookedAlert');
+      const spTableNum       = document.getElementById('spTableNum');
+      const spCapacity       = document.getElementById('spCapacity');
+      const spAvail          = document.getElementById('spAvail');
+      const spZone           = document.getElementById('spZone');
+      const spShape          = document.getElementById('spShape');
+      const spDate           = document.getElementById('spDate');
+      const spTime           = document.getElementById('spTime');
+
+      const bottomSummaryBar = document.getElementById('bottomSummaryBar');
+      const bottomTableBadge = document.getElementById('bottomTableBadge');
+      const bottomTableTitle = document.getElementById('bottomTableTitle');
+      const bottomTableSub   = document.getElementById('bottomTableSub');
+      const btnBottomContinue = document.getElementById('btnBottomContinue');
+
+      let allTables = [];
+      let inspectedTable = null;
+      let selectedTable = null;
+
+      function formatTime12(hhmm) {
+        const parts = String(hhmm).split(':');
+        let h = parseInt(parts[0], 10);
+        const m = parts[1] || '00';
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return h + ':' + m + ' ' + ampm;
+      }
+
+      slotSummaryRail.innerHTML =
+        '<i class="fa-solid fa-calendar-day"></i><span>' + draft.booking_date + '<br>' + formatTime12(draft.booking_time) + ' · ' + draft.table_option_name + '</span>';
+
+      function buildChairs(type) {
+        if (type === 'c2') {
+          return '<span class="fp-chair fp-chair-left"></span><span class="fp-chair fp-chair-right"></span>';
+        }
+        if (type === 'c4') {
+          return '<span class="fp-chair fp-chair-top"></span><span class="fp-chair fp-chair-bottom"></span><span class="fp-chair fp-chair-left"></span><span class="fp-chair fp-chair-right"></span>';
+        }
+        if (type === 'r6') {
+          return '<span class="fp-chair fp-chair-top" style="left:22px;"></span><span class="fp-chair fp-chair-top" style="left:50%;transform:translateX(-50%);"></span><span class="fp-chair fp-chair-top" style="right:22px;"></span>' +
+                 '<span class="fp-chair fp-chair-bottom" style="left:22px;"></span><span class="fp-chair fp-chair-bottom" style="left:50%;transform:translateX(-50%);"></span><span class="fp-chair fp-chair-bottom" style="right:22px;"></span>';
+        }
+        if (type === 'r8') {
+          return '<span class="fp-chair fp-chair-top" style="left:22px;"></span><span class="fp-chair fp-chair-top" style="left:50%;transform:translateX(-50%);"></span><span class="fp-chair fp-chair-top" style="right:22px;"></span>' +
+                 '<span class="fp-chair fp-chair-bottom" style="left:22px;"></span><span class="fp-chair fp-chair-bottom" style="left:50%;transform:translateX(-50%);"></span><span class="fp-chair fp-chair-bottom" style="right:22px;"></span>' +
+                 '<span class="fp-chair fp-chair-left"></span><span class="fp-chair fp-chair-right"></span>';
+        }
+        return '<span class="fp-chair fp-chair-top" style="left:24px;"></span><span class="fp-chair fp-chair-top" style="left:66px;"></span><span class="fp-chair fp-chair-top" style="right:66px;"></span><span class="fp-chair fp-chair-top" style="right:24px;"></span>' +
+               '<span class="fp-chair fp-chair-bottom" style="left:24px;"></span><span class="fp-chair fp-chair-bottom" style="left:66px;"></span><span class="fp-chair fp-chair-bottom" style="right:66px;"></span><span class="fp-chair fp-chair-bottom" style="right:24px;"></span>' +
+               '<span class="fp-chair fp-chair-left"></span><span class="fp-chair fp-chair-right"></span>';
+      }
+
+      function openSidePanel(tbl) {
+        inspectedTable = tbl;
+        const cfg = FLOOR_LAYOUT[tbl.table_number] || { label: 'Dining Table' };
+        const isSel = selectedTable && Number(selectedTable.id) === Number(tbl.id);
+
+        spTitle.textContent = 'Table ' + tbl.table_number;
+        spTableNum.textContent = 'Table ' + tbl.table_number;
+        spCapacity.textContent = tbl.seating_capacity + ' Guests';
+        spZone.textContent = tbl.zone;
+        spShape.textContent = cfg.label;
+        spDate.textContent = draft.booking_date;
+        spTime.textContent = formatTime12(draft.booking_time);
+
+        if (tbl.is_booked) {
+          spStatusPill.className = 'fp-status-pill booked';
+          spStatusPill.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Booked';
+          spAvail.textContent = 'Booked';
+          spAvail.style.color = 'var(--tb-muted-red)';
+          spDesc.textContent = 'This table is already reserved at ' + formatTime12(draft.booking_time) + ' on ' + draft.booking_date + '.';
+          spBookedAlert.style.display = 'flex';
+          spSelectBtn.disabled = true;
+          spSelectBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Already Booked';
+        } else if (isSel) {
+          spStatusPill.className = 'fp-status-pill selected';
+          spStatusPill.innerHTML = '<i class="fa-solid fa-star"></i> Selected';
+          spAvail.textContent = 'Selected by You';
+          spAvail.style.color = 'var(--tb-golden-orange-dark)';
+          spDesc.textContent = 'Currently selected for your reservation in the ' + tbl.zone + '.';
+          spBookedAlert.style.display = 'none';
+          spSelectBtn.disabled = false;
+          spSelectBtn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Table Selected';
+        } else {
+          spStatusPill.className = 'fp-status-pill avail';
+          spStatusPill.innerHTML = '<i class="fa-solid fa-circle-check"></i> Available';
+          spAvail.textContent = 'Available';
+          spAvail.style.color = 'var(--avail-green)';
+          spDesc.textContent = 'Comfortably seats up to ' + tbl.seating_capacity + ' guests in the ' + tbl.zone + '.';
+          spBookedAlert.style.display = 'none';
+          spSelectBtn.disabled = false;
+          spSelectBtn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Select This Table';
+        }
+
+        sideBackdrop.classList.add('open');
+        sidePanel.classList.add('open');
+        renderFloorPlan();
+      }
+
+      function closeSidePanel() {
+        sideBackdrop.classList.remove('open');
+        sidePanel.classList.remove('open');
+        inspectedTable = null;
+        renderFloorPlan();
+      }
+
+      function updateBottomBar() {
+        if (!selectedTable) {
+          bottomSummaryBar.classList.remove('visible');
+          return;
+        }
+        bottomTableBadge.textContent = 'Table ' + selectedTable.table_number;
+        bottomTableTitle.textContent = 'Selected: Table ' + selectedTable.table_number + ' (' + selectedTable.seating_capacity + ' Seats · ' + selectedTable.zone + ')';
+        bottomTableSub.textContent = draft.booking_date + ' at ' + formatTime12(draft.booking_time) + ' · Click Continue to open the Food Menu';
+        bottomSummaryBar.classList.add('visible');
+      }
+
+      function renderFloorPlan() {
+        fpTablesLayer.innerHTML = '';
+        allTables.forEach(function (tbl) {
+          const cfg = FLOOR_LAYOUT[tbl.table_number] || { left: '50%', top: '50%', shape: 'shape-round-sm', chairs: 'c4' };
+          const isSel = selectedTable && Number(selectedTable.id) === Number(tbl.id);
+          const isInsp = inspectedTable && Number(inspectedTable.id) === Number(tbl.id);
+
+          const node = document.createElement('div');
+          node.className = 'fp-node' + (isSel ? ' state-selected' : '');
+          node.style.left = cfg.left;
+          node.style.top = cfg.top;
+          node.innerHTML = buildChairs(cfg.chairs);
+
+          const stateCls = isSel ? 'state-selected' : (tbl.is_booked ? 'state-booked' : 'state-available');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fp-node-btn ' + cfg.shape + ' ' + stateCls + (isInsp && !isSel ? ' state-inspected' : '');
+          btn.innerHTML =
+            '<span class="fp-t-num">T' + tbl.table_number + '</span>' +
+            '<span class="fp-t-seats">' + tbl.seating_capacity + ' Seats</span>' +
+            '<span class="fp-t-status">' + (isSel ? 'Selected' : tbl.availability) + '</span>';
+
+          btn.addEventListener('click', function () {
+            openSidePanel(tbl);
+          });
+
+          node.appendChild(btn);
+          fpTablesLayer.appendChild(node);
+        });
+      }
+
+      spSelectBtn.addEventListener('click', function () {
+        if (!inspectedTable || inspectedTable.is_booked) return;
+        selectedTable = inspectedTable;
+        floorplanAlert.style.display = 'none';
+        saveDraft({
+          restaurant_table_id: Number(selectedTable.id),
+          table_number: Number(selectedTable.table_number),
+          seating_capacity: Number(selectedTable.seating_capacity),
+          table_zone: selectedTable.zone
+        });
+        updateBottomBar();
+        closeSidePanel();
+      });
+
+      spCloseBtn.addEventListener('click', closeSidePanel);
+      spCancelBtn.addEventListener('click', closeSidePanel);
+      sideBackdrop.addEventListener('click', closeSidePanel);
+
+      btnBottomContinue.addEventListener('click', function () {
+        if (!selectedTable || selectedTable.is_booked) return;
+        window.location.href = 'booking-menu.html';
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeSidePanel();
+      });
+
+      (async function init() {
+        try {
+          const url = 'api_booking_data.php?date=' + encodeURIComponent(draft.booking_date) + '&time=' + encodeURIComponent(draft.booking_time);
+          const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+          const data = await res.json();
+
+          if (!data.success) {
+            floorplanAlert.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>' + (data.message || 'Unable to load floor plan from zaika1_db.') + '</span>';
+            floorplanAlert.style.display = 'flex';
+            return;
+          }
+
+          allTables = data.restaurant_tables || [];
+
+          if (draft.restaurant_table_id) {
+            const prev = allTables.find(function (t) { return Number(t.id) === Number(draft.restaurant_table_id) && !t.is_booked; });
+            if (prev) {
+              selectedTable = prev;
+              updateBottomBar();
+            }
+          }
+
+          renderFloorPlan();
+        } catch (err) {
+          floorplanAlert.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>Unable to load live tables from zaika1_db. Please open via XAMPP at http://localhost/zaika1/choose-table.html.</span>';
+          floorplanAlert.style.display = 'flex';
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

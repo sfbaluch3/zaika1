@@ -42,6 +42,20 @@
     </div>
   </header>
 
+  <!-- RECENTLY CONFIRMED BOOKING NOTICE (SHOWN AFTER BOOKING REDIRECT) -->
+  <div id="recentBookingStrip" style="display: none; background-color: #eafaf1; border-bottom: 2px solid #1A3C34; padding: 14px 50px;">
+    <div style="max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+      <div style="font-size: 13px; color: #145a32;">
+        <strong><i class="fa-solid fa-circle-check"></i> Thank you for booking! Please save or print your booking confirmation.</strong>
+        <span id="recentBookingDetails" style="display: block; margin-top: 3px; color: #1A3C34;"></span>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="booking-review.html?view=receipt" class="btn-dark-green" style="padding: 8px 16px; font-size: 12px;"><i class="fa-solid fa-print"></i> Print Confirmation</a>
+        <a href="#manage-request" class="btn-book-header" style="margin-left: 0; padding: 8px 16px; font-size: 12px;">Update / Cancel</a>
+      </div>
+    </div>
+  </div>
+
   <!-- HERO SECTION -->
   <section class="hero-section">
     <span class="hero-subtitle">Welcome To Zaika</span>
@@ -187,6 +201,50 @@
     </div>
   </section>
 
+  <!-- TABLE UPDATE OR CANCELLATION REQUEST MESSAGE BOX -->
+  <section class="popular-section" id="manage-request" style="background-color: #FFFFFF; padding-top: 60px; padding-bottom: 65px;">
+    <span class="section-label">Table Reservation Support</span>
+    <h2 class="popular-title">Request Table Update or Cancellation</h2>
+    <p class="menu-page-desc" style="margin-bottom: 30px;">Already have a booking at Zaika? Send us a message below to request a date, time, or table update, or to cancel your reservation.</p>
+
+    <div class="reservation-card" style="margin: 0 auto; text-align: left; border-top: 4px solid #C9A227;">
+      <div id="requestFeedback" class="booking-feedback" role="status" style="display: none;"></div>
+      <form id="bookingRequestForm" action="api_booking_request.php" method="POST" novalidate>
+        <div class="reservation-form-group">
+          <label for="reqName" class="reservation-label">Full Name</label>
+          <input type="text" id="reqName" name="customer_name" class="reservation-input" placeholder="e.g. Muhammad Ali" required>
+        </div>
+
+        <div class="reservation-form-group">
+          <label for="reqPhone" class="reservation-label">Phone Number</label>
+          <input type="tel" id="reqPhone" name="phone" class="reservation-input" placeholder="e.g. 0300-1234567" required>
+        </div>
+
+        <div class="reservation-form-group">
+          <label for="reqCode" class="reservation-label">Booking Code (Optional)</label>
+          <input type="text" id="reqCode" name="booking_code" class="reservation-input" placeholder="e.g. ZAIKAA-20261214-XXXX">
+        </div>
+
+        <div class="reservation-form-group">
+          <label for="reqType" class="reservation-label">Request Type</label>
+          <select id="reqType" name="request_type" class="reservation-input" required>
+            <option value="Update">Update Table / Details</option>
+            <option value="Time Change">Change Date or Time</option>
+            <option value="Table Change">Change Table Selection</option>
+            <option value="Cancel">Cancel Reservation</option>
+          </select>
+        </div>
+
+        <div class="reservation-form-group">
+          <label for="reqMessage" class="reservation-label">Your Message</label>
+          <textarea id="reqMessage" name="message" class="contact-input" rows="3" placeholder="Write your table update or cancellation request here..." required></textarea>
+        </div>
+
+        <button type="submit" id="btnSubmitRequest" class="btn-confirm-booking">Send Request</button>
+      </form>
+    </div>
+  </section>
+
   <!-- FOOTER SECTION -->
   <footer class="site-footer">
     <div class="footer-top">
@@ -238,6 +296,75 @@
       <p class="footer-copyright">© 2026 Zaika Restaurant. All Rights Reserved.</p>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      try {
+        const lastRaw = localStorage.getItem('zaikaa_last_confirmed');
+        if (lastRaw) {
+          const b = JSON.parse(lastRaw);
+          if (b && b.booking_code) {
+            const strip = document.getElementById('recentBookingStrip');
+            const details = document.getElementById('recentBookingDetails');
+            if (strip && details) {
+              details.textContent =
+                'Booking Code: ' + b.booking_code +
+                ' | Guest: ' + b.customer_name +
+                ' | Table ' + b.table_number + ' (' + b.seating_capacity + ' Seats)' +
+                ' | ' + b.booking_date + ' at ' + b.booking_time +
+                (Number(b.food_total) > 0 ? ' | Food Total: Rs. ' + Number(b.food_total).toLocaleString() : '');
+              strip.style.display = 'block';
+
+              const reqCode = document.getElementById('reqCode');
+              const reqName = document.getElementById('reqName');
+              const reqPhone = document.getElementById('reqPhone');
+              if (reqCode && !reqCode.value) reqCode.value = b.booking_code;
+              if (reqName && !reqName.value) reqName.value = b.customer_name || '';
+              if (reqPhone && !reqPhone.value) reqPhone.value = b.phone || '';
+            }
+          }
+        }
+      } catch (e) {}
+
+      const reqForm = document.getElementById('bookingRequestForm');
+      const reqFeedback = document.getElementById('requestFeedback');
+      const btnSubmit = document.getElementById('btnSubmitRequest');
+
+      if (reqForm && reqFeedback && btnSubmit) {
+        reqForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const formData = new FormData(reqForm);
+          btnSubmit.disabled = true;
+          btnSubmit.textContent = 'Sending Request...';
+
+          try {
+            const res = await fetch('api_booking_request.php', {
+              method: 'POST',
+              body: formData,
+              credentials: 'same-origin',
+              cache: 'no-store'
+            });
+            const data = await res.json();
+
+            reqFeedback.className = 'booking-feedback ' + (data.success ? 'booking-feedback-success' : 'booking-feedback-error');
+            reqFeedback.textContent = data.message || 'Request processed.';
+            reqFeedback.style.display = 'block';
+
+            if (data.success) {
+              reqForm.reset();
+            }
+          } catch (err) {
+            reqFeedback.className = 'booking-feedback booking-feedback-error';
+            reqFeedback.textContent = 'Unable to connect to zaika1_db server. Please open via XAMPP at http://localhost/zaika1/index.html.';
+            reqFeedback.style.display = 'block';
+          } finally {
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = 'Send Request';
+          }
+        });
+      }
+    })();
+  </script>
 
 </body>
 </html>
