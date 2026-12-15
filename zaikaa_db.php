@@ -1,6 +1,6 @@
 <?php
-// Core database, Pakistan Standard Time (Asia/Karachi), full-duration auto-release,
-// IP attempt control, and hourly session helpers for Zaikaa (zaika1_db)
+// Core database, auto-schema/seed verifier, Pakistan Standard Time (Asia/Karachi),
+// full-duration auto-release, IP attempt control, and hourly session helpers for Zaikaa (zaika1_db)
 
 date_default_timezone_set('Asia/Karachi');
 
@@ -38,6 +38,7 @@ function logZaikaaError(string $context, Throwable $e): void
 
 /**
  * Shared PDO connection to zaika1_db locked to Pakistan Standard Time (+05:00).
+ * Automatically verifies required tables and all 10 restaurant_tables without deleting existing records.
  */
 function getZaikaaDB(): PDO
 {
@@ -56,12 +57,209 @@ function getZaikaaDB(): PDO
     try {
         $pdo = new PDO($dsn, ZAIKAA_DB_USER, ZAIKAA_DB_PASS, $options);
         $pdo->exec("SET time_zone = '" . ZAIKAA_TIMEZONE_OFFSET . "'");
+        ensureZaikaaSchemaAndTables($pdo);
     } catch (PDOException $e) {
         logZaikaaError('getZaikaaDB', $e);
         throw $e;
     }
 
     return $pdo;
+}
+
+/**
+ * Automatically create required tables if they do not exist and ensure all 10 restaurant_tables
+ * are present with exact seating capacities (2,2,4,4,4,6,6,8,8,10).
+ * NEVER deletes existing tables, bookings, or reservation history.
+ */
+function ensureZaikaaSchemaAndTables(PDO $pdo): void
+{
+    static $verified = false;
+    if ($verified) {
+        return;
+    }
+
+    // Fast path: if core tables exist and all 10 restaurant_tables are seeded, skip DDL overhead
+    try {
+        $cnt = (int)$pdo->query("SELECT COUNT(*) FROM restaurant_tables WHERE status = 1")->fetchColumn();
+        $hasAttempts = $pdo->query("SHOW TABLES LIKE 'table_booking_attempts'")->fetchColumn();
+        $hasEndCol = $pdo->query("SHOW COLUMNS FROM reserved_slots LIKE 'reservation_end_time'")->fetchColumn();
+        if ($cnt >= 10 && $hasAttempts && $hasEndCol) {
+            $verified = true;
+            return;
+        }
+    } catch (Throwable $e) {
+        // One or more required tables do not exist yet; proceed to safe CREATE TABLE IF NOT EXISTS below.
+    }
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `table_options` (
+          `id` INT AUTO_INCREMENT PRIMARY KEY,
+          `table_name` VARCHAR(100) NOT NULL UNIQUE,
+          `seats` INT NOT NULL,
+          `table_count` INT NOT NULL DEFAULT 1,
+          `is_custom` TINYINT(1) NOT NULL DEFAULT 0,
+          `status` TINYINT(1) NOT NULL DEFAULT 1,
+          `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `restaurant_tables` (
+          `id` INT AUTO_INCREMENT PRIMARY KEY,
+          `table_number` INT NOT NULL UNIQUE,
+          `seating_capacity` INT NOT NULL,
+          `zone` VARCHAR(100) NOT NULL DEFAULT 'Main Dining Hall',
+          `status` TINYINT(1) NOT NULL DEFAULT 1,
+          `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          INDEX `idx_rt_status` (`status`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `booking_settings` (
+          `id` INT AUTO_INCREMENT PRIMARY KEY,
+          `setting_key` VARCHAR(100) NOT NULL UNIQUE,
+          `setting_value` VARCHAR(255) NOT NULL,
+          `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `booking_sessions` (
+          `id` INT AUTO_INCREMENT PRIMARY KEY,
+          `session_id` VARCHAR(128) NOT NULL UNIQUE,
+          `ip_address` VARCHAR(45) NOT NULL,
+          `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          `expires_at` DATETIME NOT NULL,
+          `status` TINYINT(1) NOT NULL DEFAULT 1,
+          INDEX `idx_sessions_ip` (`ip_address`),
+          INDEX `idx_sessions_expires` (`expires_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `bookings` (
+          `id` INT AUTO_INCREMENT PRIMARY KEY,
+          `booking_code` VARCHAR(50) NOT NULL UNIQUE,
+          `customer_name` VARCHAR(150) NOT NULL,
+          `phone` VARCHAR(20) NOT NULL,
+          `ip_address` VARCHAR(45) NOT NULL,
+          `table_option_id` INT NOT NULL,
+          `restaurant_table_id` INT NULL,
+          `table_number` INT NULL,
+          `custom_persons` INT NULL,
+          `booking_date` DATE NOT NULL,
+          `booking_time` TIME NOT NULL,
+          `food_total` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+          `status` VARCHAR(30) NOT NULL DEFAULT 'Confirmed',
+          `session_id` VARCHAR(128) NOT NULL,
+          `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          INDEX `idx_bookings_phone` (`phone`),
+          INDEX `idx_bookings_ip` (`ip_address`),
+          INDEX `idx_bookings_option` (`table_option_id`),
+          INDEX `idx_bookings_rtable` (`restaurant_table_id`),
+          INDEX `idx_bookings_tnum` (`table_number`),
+          INDEX `idx_bookings_session` (`session_id`),
+          CONSTRAINT `fk_bookings_table_option` FOREIGN KEY (`table_option_id`) REFERENCES `table_options` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+          CONSTRAINT `fk_bookings_restaurant_table` FOREIGN KEY (`restaurant_table_id`) REFERENCES `restaurant_tables` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `reserved_slots` (
+          `id` INT AUTO_INCREMENT PRIMARY KEY,
+          `booking_id` INT NOT NULL,
+          `booking_date` DATE NOT NULL,
+          `booking_time` TIME NOT NULL,
+          `reservation_end_time` TIME NULL,
+          `table_option_id` INT NOT NULL,
+          `restaurant_table_id` INT NULL,
+          `table_number` INT NOT NULL DEFAULT 0,
+          `reserved_count` INT NOT NULL DEFAULT 1,
+          `status` VARCHAR(20) NOT NULL DEFAULT 'Reserved',
+          `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          INDEX `idx_slots_booking` (`booking_id`),
+          INDEX `idx_slots_option` (`table_option_id`),
+          INDEX `idx_slots_rtable` (`restaurant_table_id`),
+          INDEX `idx_slots_tnum` (`table_number`),
+          INDEX `idx_slots_datetime` (`booking_date`, `booking_time`),
+          CONSTRAINT `fk_slots_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+          CONSTRAINT `fk_slots_table_option` FOREIGN KEY (`table_option_id`) REFERENCES `table_options` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+          CONSTRAINT `fk_slots_restaurant_table` FOREIGN KEY (`restaurant_table_id`) REFERENCES `restaurant_tables` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+
+    $hasEndCol = $pdo->query("SHOW COLUMNS FROM reserved_slots LIKE 'reservation_end_time'")->fetchColumn();
+    if (!$hasEndCol) {
+        $pdo->exec("ALTER TABLE `reserved_slots` ADD COLUMN `reservation_end_time` TIME NULL AFTER `booking_time`");
+        $pdo->exec(
+            "UPDATE `reserved_slots`
+             SET `reservation_end_time` = TIME(DATE_ADD(TIMESTAMP(`booking_date`, `booking_time`), INTERVAL 60 MINUTE))
+             WHERE `reservation_end_time` IS NULL"
+        );
+    }
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `table_booking_attempts` (
+          `id` INT AUTO_INCREMENT PRIMARY KEY,
+          `booking_id` INT NULL,
+          `ip_address` VARCHAR(45) NOT NULL,
+          `booking_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          `booking_attempt` INT NOT NULL DEFAULT 1,
+          INDEX `idx_tba_ip_time` (`ip_address`, `booking_time`),
+          INDEX `idx_tba_booking` (`booking_id`),
+          CONSTRAINT `fk_tba_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+
+    // Safe idempotent seeds (never delete existing rows)
+    $pdo->exec(
+        "INSERT IGNORE INTO `table_options` (`table_name`, `seats`, `table_count`, `is_custom`, `status`) VALUES
+          ('Single Person', 1, 1, 0, 1),
+          ('Couple', 2, 1, 0, 1),
+          ('2 Seats', 2, 1, 0, 1),
+          ('3 Seats', 3, 1, 0, 1),
+          ('Overall Table', 6, 1, 0, 1),
+          ('2 Tables', 8, 2, 0, 1),
+          ('3 Tables', 12, 3, 0, 1),
+          ('Customize for Party', 10, 4, 1, 1)"
+    );
+
+    $pdo->exec(
+        "INSERT INTO `restaurant_tables` (`table_number`, `seating_capacity`, `zone`, `status`) VALUES
+          (1, 2, 'Window Corner', 1),
+          (2, 2, 'Cozy Alcove', 1),
+          (3, 4, 'Main Dining Hall', 1),
+          (4, 4, 'Garden View', 1),
+          (5, 4, 'Center Lounge', 1),
+          (6, 6, 'Family Hall', 1),
+          (7, 6, 'Family Lounge', 1),
+          (8, 8, 'Royal Family Section', 1),
+          (9, 8, 'Heritage Wing', 1),
+          (10, 10, 'Grand Celebration Area', 1)
+        ON DUPLICATE KEY UPDATE
+          `seating_capacity` = VALUES(`seating_capacity`),
+          `status` = 1"
+    );
+
+    $pdo->exec(
+        "INSERT IGNORE INTO `booking_settings` (`setting_key`, `setting_value`) VALUES
+          ('opening_hour', '12:00'),
+          ('closing_hour', '23:00'),
+          ('booking_duration_minutes', '60'),
+          ('max_party_size', '50'),
+          ('advance_booking_days', '30'),
+          ('session_expiry_minutes', '60'),
+          ('timezone', 'Asia/Karachi')"
+    );
+
+    $finalCnt = (int)$pdo->query("SELECT COUNT(*) FROM restaurant_tables WHERE status = 1")->fetchColumn();
+    if ($finalCnt < 10) {
+        throw new RuntimeException('Failed to verify all 10 restaurant tables in zaika1_db.');
+    }
+
+    $verified = true;
 }
 
 /**
@@ -133,7 +331,6 @@ function computeReservationEndTime(string $bookingDate, string $normalizedStartT
  * Automatically release tables when:
  * 1. A reservation's FULL duration has passed (booking_start + duration <= NOW() in Asia/Karachi)
  *    -> bookings.status = 'Completed' & reserved_slots.status = 'Released'.
- *    (Does NOT mark Completed immediately when starting time passes!)
  * 2. A reservation has been cancelled -> reserved_slots.status = 'Released'.
  * Protects all historical booking rows without deleting them.
  */
@@ -141,7 +338,6 @@ function releaseExpiredAndCancelledSlots(PDO $pdo): int
 {
     $duration = getBookingDurationMinutes($pdo);
 
-    // 1. Mark confirmed bookings as Completed ONLY after full duration has elapsed
     $updBookings = $pdo->prepare(
         "UPDATE bookings
          SET status = 'Completed'
@@ -150,7 +346,6 @@ function releaseExpiredAndCancelledSlots(PDO $pdo): int
     );
     $updBookings->execute([$duration]);
 
-    // 2. Release reserved_slots whose full duration has elapsed OR whose parent booking is Cancelled/Completed
     $updSlots = $pdo->prepare(
         "UPDATE reserved_slots rs
          LEFT JOIN bookings b ON b.id = rs.booking_id
@@ -263,7 +458,6 @@ function findBookingByIp(PDO $pdo, string $ip): ?array
  */
 function checkTableBookingAttemptLimit(PDO $pdo, string $ip): array
 {
-    // 1. Check duplicate-IP 1-minute cooldown flag (booking_attempt = 99)
     $dupCool = $pdo->prepare(
         "SELECT TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(booking_time, INTERVAL 1 MINUTE)) AS rem
          FROM table_booking_attempts
@@ -285,7 +479,6 @@ function checkTableBookingAttemptLimit(PDO $pdo, string $ip): array
         ];
     }
 
-    // 2. Count attempts in the trailing 1-minute window
     $cntStmt = $pdo->prepare(
         "SELECT COUNT(*) AS cnt,
                 MIN(booking_time) AS earliest_time,
@@ -357,6 +550,7 @@ function sendZaikaaJson(array $payload, int $statusCode = 200): void
     http_response_code($statusCode);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
     echo json_encode($payload);
     exit;
 }

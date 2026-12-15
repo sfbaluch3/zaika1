@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Book A Table - ZAIKA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=7">
-  <link rel="stylesheet" href="editorial.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="editorial.css?v=8">
 </head>
 <body>
 
@@ -43,7 +43,7 @@
   </header>
 
   <!-- ======================================================================
-       BOOK TABLE PAGE (DARK GREEN, GOLDEN & SOFT CREAM 2-STEP DESIGN)
+       BOOK TABLE PAGE (STEP 1: SELECT YOUR TABLE -> STEP 2: CUSTOMER INFO)
        ====================================================================== -->
   <main class="bt-page">
 
@@ -71,40 +71,130 @@
       </div>
     </section>
 
-    <!-- 2-STEP BOOKING PROGRESS SECTION -->
-    <section class="bt-progress-section" id="progressSection" aria-label="Booking Steps">
+    <!-- 2-STEP BOOKING PROGRESS SECTION (1. Select Your Table -> 2. Customer Information) -->
+    <section class="bt-progress-section" id="progressSection" aria-label="Booking Progress">
       <div class="bt-progress-bar">
         <button type="button" class="bt-step-item is-active" id="stepIndicator1" data-step="1">
           <span class="bt-step-circle" id="stepCircle1">1</span>
-          <span class="bt-step-label">Customer Information</span>
+          <span class="bt-step-label">Select Your Table</span>
         </button>
 
         <div class="bt-step-line" id="progressLine" aria-hidden="true"></div>
 
         <button type="button" class="bt-step-item" id="stepIndicator2" data-step="2">
           <span class="bt-step-circle" id="stepCircle2">2</span>
-          <span class="bt-step-label">Select Your Table</span>
+          <span class="bt-step-label">Customer Information</span>
         </button>
       </div>
     </section>
 
     <!-- ====================================================================
-         STEP 1: CUSTOMER INFORMATION FORM SECTION
+         STEP 1 (FIRST STEP): TABLE SELECTION SECTION
          ==================================================================== -->
-    <section class="bt-step-panel is-visible" id="step1Panel">
+    <section class="bt-step-panel is-visible" id="step1TablePanel">
+      <div class="bt-table-section">
+        <div class="bt-container">
+          <div class="bt-table-header">
+            <h2 class="bt-table-title">Choose Your Table</h2>
+            <p class="bt-table-desc">
+              Select a comfortable table according to your group size and enjoy your time at Zaikaa Restaurant.
+            </p>
+          </div>
+
+          <!-- Live Date & Time Availability Bar (synced directly with Step 2 form & zaika1_db) -->
+          <div class="bt-slot-filter-bar" aria-label="Check Live Table Availability by Date and Time">
+            <div class="bt-slot-field">
+              <label for="filterDate" class="bt-label">Booking Date</label>
+              <input type="date" id="filterDate" class="bt-input">
+            </div>
+            <div class="bt-slot-field">
+              <label for="filterTime" class="bt-label">Booking Time</label>
+              <input type="time" id="filterTime" class="bt-input" min="12:00" max="23:30">
+            </div>
+            <div class="bt-live-pill" id="liveSyncPill" title="Automatically checks live database availability every 4 seconds">
+              <span class="bt-live-dot"></span>
+              <span id="liveSyncText">Live Availability</span>
+            </div>
+          </div>
+
+          <!-- Status Guide -->
+          <div class="bt-status-guide" aria-label="Table Status Guide">
+            <span class="bt-guide-item">
+              <span class="bt-guide-dot bt-dot-avail"></span> Available
+            </span>
+            <span class="bt-guide-item">
+              <span class="bt-guide-dot bt-dot-booked"></span> Booked
+            </span>
+            <span class="bt-guide-item">
+              <span class="bt-guide-dot bt-dot-selected"></span> Selected
+            </span>
+          </div>
+
+          <!-- Step 1 Global IP / Table Alerts -->
+          <div id="step1LimitAlert" class="bt-alert bt-alert-warn" style="max-width: 760px; margin: 0 auto 18px;" role="alert">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span id="step1LimitText"></span>
+          </div>
+
+          <div id="step1Alert" class="bt-alert bt-alert-error" style="max-width: 760px; margin: 0 auto 22px;" role="alert">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span id="step1AlertText"></span>
+          </div>
+
+          <!-- 10 Restaurant Table Cards Grid (Loaded Fresh from zaika1_db) -->
+          <div class="bt-tables-grid" id="tablesGrid" aria-live="polite">
+            <div class="bt-grid-state">
+              <h3><i class="fa-solid fa-spinner fa-spin"></i> Loading Tables...</h3>
+              <p>Fetching live table availability from Zaikaa Restaurant's reservation database.</p>
+            </div>
+          </div>
+
+          <!-- Selected Table Display -->
+          <div class="bt-selected-summary is-empty" id="selectedSummaryBox">
+            <div>
+              <div class="bt-selected-summary-label">Selected Table</div>
+              <div class="bt-selected-summary-val" id="selectedTableTitle">No table selected yet</div>
+            </div>
+            <div class="bt-selected-summary-meta" id="selectedTableSeats">Choose an available table above</div>
+          </div>
+
+          <!-- Step 1 Action Button: Continue (Golden bg, Dark Green text) -->
+          <div class="bt-table-actions">
+            <button type="button" id="btnContinueToInfo" class="bt-btn bt-btn-gold" disabled>
+              Continue <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         STEP 2 (SECOND STEP): CUSTOMER INFORMATION FORM SECTION
+         Shown ONLY after customer selects an available table and clicks Continue
+         ==================================================================== -->
+    <section class="bt-step-panel" id="step2FormPanel">
       <div class="bt-form-section">
         <div class="bt-form-card">
+          <div class="bt-chosen-table-banner" id="chosenTableBanner">
+            <div>
+              <i class="fa-solid fa-chair"></i>
+              <strong id="bannerTableLabel">Table —</strong>
+              <span id="bannerTableSeats"> (— Seats)</span>
+            </div>
+            <span id="bannerTableStatus" class="bt-table-status bt-status-avail">Available</span>
+          </div>
+
           <h2 class="bt-form-title">Enter Your Details</h2>
           <p class="bt-form-desc">Please fill in your booking information to continue.</p>
 
-          <div id="globalLimitAlert1" class="bt-alert bt-alert-warn" role="alert">
+          <div id="step2LimitAlert" class="bt-alert bt-alert-warn" role="alert">
             <i class="fa-solid fa-shield-halved"></i>
-            <span id="globalLimitText1"></span>
+            <span id="step2LimitText"></span>
           </div>
 
-          <div id="step1ErrorAlert" class="bt-alert bt-alert-error" role="alert">
+          <div id="step2ErrorAlert" class="bt-alert bt-alert-error" role="alert">
             <i class="fa-solid fa-circle-exclamation"></i>
-            <span id="step1ErrorText"></span>
+            <span id="step2ErrorText"></span>
           </div>
 
           <form id="customerInfoForm" novalidate>
@@ -161,8 +251,11 @@
             </div>
 
             <div class="bt-form-actions">
-              <button type="submit" id="btnContinue" class="bt-btn bt-btn-gold">
-                Continue <i class="fa-solid fa-arrow-right"></i>
+              <button type="button" id="btnBackToTables" class="bt-btn bt-btn-green">
+                <i class="fa-solid fa-arrow-left"></i> Back
+              </button>
+              <button type="submit" id="btnConfirmBooking" class="bt-btn bt-btn-gold">
+                <i class="fa-solid fa-check"></i> Confirm Booking
               </button>
             </div>
           </form>
@@ -171,84 +264,7 @@
     </section>
 
     <!-- ====================================================================
-         STEP 2: TABLE SELECTION SECTION
-         ==================================================================== -->
-    <section class="bt-step-panel" id="step2Panel">
-      <div class="bt-table-section">
-        <div class="bt-container">
-          <div class="bt-table-header">
-            <h2 class="bt-table-title">Choose Your Table</h2>
-            <p class="bt-table-desc">
-              Select a comfortable table according to your group size and enjoy your time at Zaikaa Restaurant.
-            </p>
-          </div>
-
-          <!-- Saved Customer Info & Schedule Summary -->
-          <div class="bt-schedule-strip" id="scheduleStrip">
-            <span class="bt-schedule-chip">
-              <i class="fa-solid fa-user"></i>
-              <strong id="stripName">—</strong>
-            </span>
-            <span class="bt-schedule-chip">
-              <i class="fa-solid fa-phone"></i>
-              <span id="stripPhone">—</span>
-            </span>
-            <span class="bt-schedule-chip">
-              <i class="fa-solid fa-calendar-day"></i>
-              <span id="stripDate">—</span>
-            </span>
-            <span class="bt-schedule-chip">
-              <i class="fa-solid fa-clock"></i>
-              <span id="stripTime">—</span>
-            </span>
-          </div>
-
-          <!-- Status Guide -->
-          <div class="bt-status-guide" aria-label="Table Status Guide">
-            <span class="bt-guide-item">
-              <span class="bt-guide-dot bt-dot-avail"></span> Available
-            </span>
-            <span class="bt-guide-item">
-              <span class="bt-guide-dot bt-dot-booked"></span> Booked
-            </span>
-            <span class="bt-guide-item">
-              <span class="bt-guide-dot bt-dot-selected"></span> Selected
-            </span>
-          </div>
-
-          <!-- Step 2 Alerts -->
-          <div id="step2Alert" class="bt-alert bt-alert-error" style="max-width: 760px; margin: 0 auto 22px;" role="alert">
-            <i class="fa-solid fa-circle-exclamation"></i>
-            <span id="step2AlertText"></span>
-          </div>
-
-          <!-- 10 Restaurant Table Cards Grid -->
-          <div class="bt-tables-grid" id="tablesGrid" aria-live="polite"></div>
-
-          <!-- Selected Table Display -->
-          <div class="bt-selected-summary is-empty" id="selectedSummaryBox">
-            <div>
-              <div class="bt-selected-summary-label">Selected Table</div>
-              <div class="bt-selected-summary-val" id="selectedTableTitle">No table selected yet</div>
-            </div>
-            <div class="bt-selected-summary-meta" id="selectedTableSeats">Tap an available table above</div>
-          </div>
-
-          <!-- Action Buttons: Back (Dark Green) & Confirm Table (Golden) -->
-          <div class="bt-table-actions">
-            <button type="button" id="btnBack" class="bt-btn bt-btn-green">
-              <i class="fa-solid fa-arrow-left"></i> Back
-            </button>
-            <button type="button" id="btnConfirmTable" class="bt-btn bt-btn-gold">
-              <i class="fa-solid fa-check"></i> Confirm Table
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ====================================================================
-         FINAL BOOKING CONFIRMATION SECTION
+         FINAL BOOKING CONFIRMATION SECTION (SHOWN ONLY AFTER DB SAVE)
          ==================================================================== -->
     <section class="bt-step-panel" id="confirmPanel">
       <div class="bt-confirm-section">
@@ -258,7 +274,7 @@
           </div>
           <h2 class="bt-confirm-title" id="confSuccessMsg">Thank you for booking! Your table has been reserved successfully.</h2>
           <p class="bt-confirm-desc">
-            Please keep your booking number for arrival at Zaikaa Restaurant (Pakistan Standard Time — Asia/Karachi).
+            Your reservation is saved in Zaikaa Restaurant's live booking database (Pakistan Standard Time — Asia/Karachi).
           </p>
           <div class="bt-code-pill" id="confBookingCode">ZAIKAA-00000000-0000</div>
 
@@ -293,7 +309,7 @@
             </div>
             <div class="bt-detail-row">
               <span>Status</span>
-              <strong style="color: #4B8B62;">Confirmed</strong>
+              <strong style="color: #12372A;">Confirmed</strong>
             </div>
           </div>
 
@@ -347,13 +363,17 @@
 
   <script>
     (function () {
-      const DRAFT_KEY = 'zaika1_bt_draft_v3';
+      const DRAFT_KEY = 'zaika1_bt_draft_v4';
       const CONFIRMED_KEY = 'zaikaa_confirmed_booking_v1';
-      const STATIC_STORE_KEY = 'zaika1_static_db_v3';
+      const STATIC_STORE_KEY = 'zaika1_static_db_v4';
       const DEFAULT_DURATION_MINUTES = 60;
+      const POLL_INTERVAL_MS = 4000;
 
-      // Exact 10 restaurant tables & seating capacities (shared with zaika1_db)
-      const DEFAULT_TABLES = [
+      // Static-preview host check ONLY for static hosts like GitHub Pages where PHP cannot run.
+      // On PHP/XAMPP servers, zaika1_db is ALWAYS the single source of truth; DB errors NEVER render fake available tables.
+      const isKnownStaticHost = /\.github\.io$/i.test(window.location.hostname);
+
+      const STATIC_TABLES = [
         { id: 1,  table_number: 1,  seating_capacity: 2,  zone: 'Window Corner' },
         { id: 2,  table_number: 2,  seating_capacity: 2,  zone: 'Cozy Alcove' },
         { id: 3,  table_number: 3,  seating_capacity: 4,  zone: 'Main Dining Hall' },
@@ -366,27 +386,26 @@
         { id: 10, table_number: 10, seating_capacity: 10, zone: 'Grand Celebration Area' }
       ];
 
-      let isStaticHost = false;
+      let pollTimerId = null;
       let cooldownTimerId = null;
+      let isFetching = false;
 
       const state = {
-        step: 1,
-        customerName: '',
-        phone: '',
+        step: 1, // 1 = Select Your Table (FIRST), 2 = Customer Information (SECOND), 3 = Confirmed
         bookingDate: '',
         bookingTime: '19:00',
+        customerName: '',
+        phone: '',
         durationMinutes: DEFAULT_DURATION_MINUTES,
         tables: [],
+        tablesLoaded: false,
         selectedTable: null,
         cooldownUntil: 0,
         ipHasBooking: false,
         existingBooking: null
       };
 
-      // DOM elements
-      const step1Panel         = document.getElementById('step1Panel');
-      const step2Panel         = document.getElementById('step2Panel');
-      const confirmPanel       = document.getElementById('confirmPanel');
+      // DOM References
       const progressSection    = document.getElementById('progressSection');
       const stepIndicator1     = document.getElementById('stepIndicator1');
       const stepIndicator2     = document.getElementById('stepIndicator2');
@@ -394,42 +413,50 @@
       const stepCircle2        = document.getElementById('stepCircle2');
       const progressLine       = document.getElementById('progressLine');
 
+      const step1TablePanel    = document.getElementById('step1TablePanel');
+      const step2FormPanel     = document.getElementById('step2FormPanel');
+      const confirmPanel       = document.getElementById('confirmPanel');
+
+      const filterDateEl       = document.getElementById('filterDate');
+      const filterTimeEl       = document.getElementById('filterTime');
+      const liveSyncText       = document.getElementById('liveSyncText');
+      const step1LimitAlert    = document.getElementById('step1LimitAlert');
+      const step1LimitText     = document.getElementById('step1LimitText');
+      const step1Alert         = document.getElementById('step1Alert');
+      const step1AlertText     = document.getElementById('step1AlertText');
+      const tablesGrid         = document.getElementById('tablesGrid');
+      const selectedSummaryBox = document.getElementById('selectedSummaryBox');
+      const selectedTableTitle = document.getElementById('selectedTableTitle');
+      const selectedTableSeats = document.getElementById('selectedTableSeats');
+      const btnContinueToInfo  = document.getElementById('btnContinueToInfo');
+
+      const bannerTableLabel   = document.getElementById('bannerTableLabel');
+      const bannerTableSeats   = document.getElementById('bannerTableSeats');
+      const bannerTableStatus  = document.getElementById('bannerTableStatus');
+      const step2LimitAlert    = document.getElementById('step2LimitAlert');
+      const step2LimitText     = document.getElementById('step2LimitText');
+      const step2ErrorAlert    = document.getElementById('step2ErrorAlert');
+      const step2ErrorText     = document.getElementById('step2ErrorText');
       const customerInfoForm   = document.getElementById('customerInfoForm');
       const customerNameEl     = document.getElementById('customerName');
       const customerPhoneEl    = document.getElementById('customerPhone');
       const bookingDateEl      = document.getElementById('bookingDate');
       const bookingTimeEl      = document.getElementById('bookingTime');
-
-      const globalLimitAlert1  = document.getElementById('globalLimitAlert1');
-      const globalLimitText1   = document.getElementById('globalLimitText1');
-      const step1ErrorAlert    = document.getElementById('step1ErrorAlert');
-      const step1ErrorText     = document.getElementById('step1ErrorText');
-
-      const stripName          = document.getElementById('stripName');
-      const stripPhone         = document.getElementById('stripPhone');
-      const stripDate          = document.getElementById('stripDate');
-      const stripTime          = document.getElementById('stripTime');
-      const step2Alert         = document.getElementById('step2Alert');
-      const step2AlertText     = document.getElementById('step2AlertText');
-      const tablesGrid         = document.getElementById('tablesGrid');
-      const selectedSummaryBox = document.getElementById('selectedSummaryBox');
-      const selectedTableTitle = document.getElementById('selectedTableTitle');
-      const selectedTableSeats = document.getElementById('selectedTableSeats');
-      const btnBack            = document.getElementById('btnBack');
-      const btnConfirmTable    = document.getElementById('btnConfirmTable');
+      const btnBackToTables    = document.getElementById('btnBackToTables');
+      const btnConfirmBooking  = document.getElementById('btnConfirmBooking');
 
       const confSuccessMsg     = document.getElementById('confSuccessMsg');
       const confBookingCode    = document.getElementById('confBookingCode');
       const confNumberRow      = document.getElementById('confNumberRow');
       const confName           = document.getElementById('confName');
       const confPhone          = document.getElementById('confPhone');
-      const confDate           = document.getElementById('confDate');
-      const confTime           = document.getElementById('confTime');
       const confTable          = document.getElementById('confTable');
       const confSeats          = document.getElementById('confSeats');
+      const confDate           = document.getElementById('confDate');
+      const confTime           = document.getElementById('confTime');
       const btnPrintConfirm    = document.getElementById('btnPrintConfirm');
 
-      // Pakistan Standard Time (Asia/Karachi, UTC+5) date/time helpers
+      // Pakistan Standard Time (Asia/Karachi, UTC+5) Helpers
       function getKarachiNowMs() {
         return Date.now();
       }
@@ -461,9 +488,7 @@
       function addMinutesToTime(hhmm, minutes) {
         const parts = String(hhmm || '00:00').split(':');
         const totalMins = ((parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0) + minutes) % (24 * 60);
-        const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-        const mm = String(totalMins % 60).padStart(2, '0');
-        return hh + ':' + mm;
+        return String(Math.floor(totalMins / 60)).padStart(2, '0') + ':' + String(totalMins % 60).padStart(2, '0');
       }
 
       function formatTime12(hhmm) {
@@ -486,8 +511,7 @@
       }
 
       // ======================================================================
-      // STATIC-HOST FALLBACK (RUNS ONLY ON GITHUB PAGES WHEN PHP IS UNAVAILABLE)
-      // Mirrors zaika1_db full-duration release, Asia/Karachi time & IP limits.
+      // GITHUB PAGES STATIC PREVIEW STORE (USED ONLY ON *.github.io)
       // ======================================================================
       function loadStaticStore() {
         let store = null;
@@ -562,13 +586,7 @@
             message: 'Please try again after 1 minute.'
           };
         }
-        return {
-          blocked: false,
-          reason: null,
-          remaining_seconds: 0,
-          attempts_in_min: recent.length,
-          message: ''
-        };
+        return { blocked: false, reason: '', remaining_seconds: 0, attempts_in_min: recent.length, message: '' };
       }
 
       function buildStaticBookingData(date, time) {
@@ -595,7 +613,7 @@
           }
         });
 
-        const tables = DEFAULT_TABLES.map(function (t) {
+        const tables = STATIC_TABLES.map(function (t) {
           const isBooked = Boolean(bookedIds[t.id]);
           return {
             id: t.id,
@@ -682,7 +700,7 @@
           };
         }
 
-        const tbl = DEFAULT_TABLES.find(function (t) { return Number(t.id) === Number(payload.restaurant_table_id); });
+        const tbl = STATIC_TABLES.find(function (t) { return Number(t.id) === Number(payload.restaurant_table_id); });
         if (!tbl) {
           return { ok: false, data: { success: false, inserted: false, message: 'Selected table does not exist.' } };
         }
@@ -754,63 +772,86 @@
       }
 
       // ======================================================================
-      // API TRANSPORT LAYER (PHP + zaika1_db ON XAMPP, STATIC FALLBACK ON GH PAGES)
+      // API LAYER — zaika1_db IS SINGLE SOURCE OF TRUTH (NO FAKE AVAILABLE ON ERROR!)
       // ======================================================================
       async function fetchBookingApi(date, time) {
-        if (!isStaticHost) {
-          try {
-            const params = [];
-            if (date) params.push('date=' + encodeURIComponent(date));
-            if (time) params.push('time=' + encodeURIComponent(time));
-            const qs = params.length ? ('?' + params.join('&')) : '';
-            const res = await fetch('api_booking_data.php' + qs, {
-              credentials: 'same-origin',
-              cache: 'no-store'
-            });
-            const ct = res.headers.get('content-type') || '';
-            if (ct.indexOf('application/json') !== -1) {
-              return await res.json();
-            }
-            isStaticHost = true;
-          } catch (err) {
-            isStaticHost = true;
-          }
+        if (isKnownStaticHost) {
+          return buildStaticBookingData(date || '', time || '');
         }
-        return buildStaticBookingData(date || '', time || '');
+
+        const params = [];
+        if (date) params.push('date=' + encodeURIComponent(date));
+        if (time) params.push('time=' + encodeURIComponent(time));
+        params.push('_t=' + Date.now());
+
+        try {
+          const res = await fetch('api_booking_data.php?' + params.join('&'), {
+            credentials: 'same-origin',
+            cache: 'no-store'
+          });
+          const ct = res.headers.get('content-type') || '';
+          if (ct.indexOf('application/json') !== -1) {
+            return await res.json();
+          }
+          return {
+            success: false,
+            message: 'Unable to load live table availability right now. Please try again.'
+          };
+        } catch (err) {
+          return {
+            success: false,
+            message: 'Could not connect to the reservation database. Please check your connection and retry.'
+          };
+        }
       }
 
       async function confirmBookingApi(payload) {
-        if (!isStaticHost) {
-          try {
-            const res = await fetch('api_confirm_booking.php', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'same-origin',
-              cache: 'no-store',
-              body: JSON.stringify(payload)
-            });
-            const ct = res.headers.get('content-type') || '';
-            if (ct.indexOf('application/json') !== -1) {
-              return { ok: res.ok, data: await res.json() };
-            }
-            isStaticHost = true;
-          } catch (err) {
-            isStaticHost = true;
-          }
+        if (isKnownStaticHost) {
+          return confirmStaticBooking(payload);
         }
-        return confirmStaticBooking(payload);
+
+        try {
+          const res = await fetch('api_confirm_booking.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify(payload)
+          });
+          const ct = res.headers.get('content-type') || '';
+          if (ct.indexOf('application/json') !== -1) {
+            return { ok: res.ok, data: await res.json() };
+          }
+          return {
+            ok: false,
+            data: {
+              success: false,
+              inserted: false,
+              message: 'Unexpected response from reservation server. Please try again.'
+            }
+          };
+        } catch (err) {
+          return {
+            ok: false,
+            data: {
+              success: false,
+              inserted: false,
+              message: 'Could not reach the reservation server. Please try again.'
+            }
+          };
+        }
       }
 
       // ======================================================================
-      // DRAFT PERSISTENCE (PRESERVES ALL DETAILS ACROSS CONTINUE / BACK)
+      // DRAFT PERSISTENCE (NEVER LOSE SELECTED TABLE OR FORM INFO ACROSS BACK)
       // ======================================================================
       function saveDraft() {
         try {
           sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
-            customerName: state.customerName,
-            phone: state.phone,
             bookingDate: state.bookingDate,
             bookingTime: state.bookingTime,
+            customerName: state.customerName,
+            phone: state.phone,
             selectedTableId: state.selectedTable ? state.selectedTable.id : 0
           }));
         } catch (e) {}
@@ -826,24 +867,24 @@
       }
 
       // ======================================================================
-      // ALERT & COOLDOWN HELPERS
+      // ALERTS & COOLDOWN HELPERS
       // ======================================================================
-      function showStep1Error(msg) {
-        step1ErrorText.textContent = msg;
-        step1ErrorAlert.classList.add('is-shown');
+      function showStep1Alert(msg, type) {
+        step1Alert.className = 'bt-alert is-shown ' + (type === 'warn' ? 'bt-alert-warn' : 'bt-alert-error');
+        step1AlertText.textContent = msg;
       }
 
-      function hideStep1Error() {
-        step1ErrorAlert.classList.remove('is-shown');
+      function hideStep1Alert() {
+        step1Alert.classList.remove('is-shown');
       }
 
-      function showStep2Alert(msg, type) {
-        step2Alert.className = 'bt-alert is-shown ' + (type === 'warn' ? 'bt-alert-warn' : 'bt-alert-error');
-        step2AlertText.textContent = msg;
+      function showStep2Error(msg) {
+        step2ErrorText.textContent = msg;
+        step2ErrorAlert.classList.add('is-shown');
       }
 
-      function hideStep2Alert() {
-        step2Alert.classList.remove('is-shown');
+      function hideStep2Error() {
+        step2ErrorAlert.classList.remove('is-shown');
       }
 
       function startCooldown(seconds, message) {
@@ -860,19 +901,19 @@
             clearInterval(cooldownTimerId);
             cooldownTimerId = null;
             state.cooldownUntil = 0;
-            btnConfirmTable.disabled = false;
+            btnConfirmBooking.disabled = false;
             if (!state.ipHasBooking) {
-              globalLimitAlert1.classList.remove('is-shown');
+              step1LimitAlert.classList.remove('is-shown');
+              step2LimitAlert.classList.remove('is-shown');
             }
             return;
           }
           const fullText = message + ' (Try again in ' + left + 's)';
-          globalLimitText1.textContent = fullText;
-          globalLimitAlert1.classList.add('is-shown');
-          if (state.step === 2) {
-            showStep2Alert(fullText, 'warn');
-          }
-          btnConfirmTable.disabled = true;
+          step1LimitText.textContent = fullText;
+          step1LimitAlert.classList.add('is-shown');
+          step2LimitText.textContent = fullText;
+          step2LimitAlert.classList.add('is-shown');
+          btnConfirmBooking.disabled = true;
         }
 
         tick();
@@ -880,19 +921,19 @@
       }
 
       // ======================================================================
-      // SIMPLE TOP-VIEW SVG TABLE GRAPHIC FOR 2, 4, 6, 8, 10 SEATS
+      // TOP-VIEW SVG TABLE GRAPHICS (2, 4, 6, 8, 10 SEATS)
       // ======================================================================
       function buildTableSvg(seats, mode) {
-        let fill = '#EDF7F1';
-        let stroke = '#4B8B62';
-        let chair = '#7BB891';
+        let fill = '#E8F0E9';
+        let stroke = '#12372A';
+        let chair = '#4A7C64';
 
         if (mode === 'booked') {
-          fill = '#FCEFEF';
-          stroke = '#B84A4A';
-          chair = '#D88888';
+          fill = '#FDF0F0';
+          stroke = '#D9534F';
+          chair = '#D9534F';
         } else if (mode === 'selected') {
-          fill = '#FDF8E7';
+          fill = '#FFF8E7';
           stroke = '#D4AF37';
           chair = '#D4AF37';
         }
@@ -963,7 +1004,7 @@
       }
 
       // ======================================================================
-      // STEP NAVIGATION & 2-STEP GOLDEN PROGRESS BAR UPDATE
+      // STEP SWITCHING & 2-STEP PROGRESS BAR
       // ======================================================================
       function syncProgressBar(step) {
         stepIndicator1.classList.remove('is-active', 'is-done', 'is-clickable');
@@ -989,23 +1030,51 @@
         }
       }
 
-      function showStep(step) {
+      function updateStep2Banner() {
+        if (!state.selectedTable) {
+          bannerTableLabel.textContent = 'No Table Selected';
+          bannerTableSeats.textContent = '';
+          bannerTableStatus.className = 'bt-table-status bt-status-booked';
+          bannerTableStatus.innerHTML = '<i class="fa-solid fa-ban"></i> Booked';
+          return;
+        }
+        bannerTableLabel.textContent = 'Table ' + state.selectedTable.table_number;
+        bannerTableSeats.textContent = ' (' + state.selectedTable.seating_capacity + ' Seats)';
+        if (state.selectedTable.is_booked) {
+          bannerTableStatus.className = 'bt-table-status bt-status-booked';
+          bannerTableStatus.innerHTML = '<i class="fa-solid fa-ban"></i> Booked';
+        } else {
+          bannerTableStatus.className = 'bt-table-status bt-status-avail';
+          bannerTableStatus.innerHTML = '<i class="fa-solid fa-circle-check"></i> Available';
+        }
+      }
+
+      function showStep(step, shouldScroll) {
         state.step = step;
-        step1Panel.classList.toggle('is-visible', step === 1);
-        step2Panel.classList.toggle('is-visible', step === 2);
+        step1TablePanel.classList.toggle('is-visible', step === 1);
+        step2FormPanel.classList.toggle('is-visible', step === 2);
         confirmPanel.classList.toggle('is-visible', step === 3);
         syncProgressBar(step);
 
-        if (step === 2) {
-          stripName.textContent = state.customerName;
-          stripPhone.textContent = state.phone;
-          stripDate.textContent = formatDateNice(state.bookingDate);
-          stripTime.textContent = formatTime12(state.bookingTime);
-          loadLiveTables();
+        if (step === 1) {
+          filterDateEl.value = state.bookingDate;
+          filterTimeEl.value = state.bookingTime;
+          loadLiveTables(false);
+        } else if (step === 2) {
+          bookingDateEl.value = state.bookingDate;
+          bookingTimeEl.value = state.bookingTime;
+          customerNameEl.value = state.customerName;
+          customerPhoneEl.value = state.phone;
+          updateStep2Banner();
+          loadLiveTables(true);
+        } else if (step === 3) {
+          stopPolling();
         }
 
-        const anchor = progressSection || document.body;
-        anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (shouldScroll !== false) {
+          const anchor = progressSection || document.body;
+          anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       }
 
       stepIndicator1.addEventListener('click', function () {
@@ -1015,81 +1084,41 @@
       });
 
       // ======================================================================
-      // STEP 1 VALIDATION & CONTINUE
-      // ======================================================================
-      function validateStep1() {
-        hideStep1Error();
-
-        const nameVal = customerNameEl.value.trim();
-        const phoneVal = customerPhoneEl.value.trim();
-        const dateVal = bookingDateEl.value.trim();
-        const timeVal = bookingTimeEl.value.trim();
-
-        if (!nameVal) {
-          showStep1Error('Please enter your full name.');
-          customerNameEl.focus();
-          return false;
-        }
-        if (phoneVal.replace(/[^0-9]/g, '').length < 7) {
-          showStep1Error('Please enter a valid phone number (at least 7 digits).');
-          customerPhoneEl.focus();
-          return false;
-        }
-        if (!dateVal) {
-          showStep1Error('Please select a booking date.');
-          bookingDateEl.focus();
-          return false;
-        }
-        if (!timeVal) {
-          showStep1Error('Please select a booking time.');
-          bookingTimeEl.focus();
-          return false;
-        }
-
-        const chosenMs = toKarachiMs(dateVal, timeVal);
-        if (!isNaN(chosenMs) && chosenMs < getKarachiNowMs() - 60000) {
-          showStep1Error('Please choose a current or upcoming booking date and time (Pakistan Standard Time).');
-          bookingTimeEl.focus();
-          return false;
-        }
-
-        state.customerName = nameVal;
-        state.phone = phoneVal;
-        state.bookingDate = dateVal;
-        state.bookingTime = timeVal;
-        saveDraft();
-        return true;
-      }
-
-      customerInfoForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (!validateStep1()) return;
-        showStep(2);
-      });
-
-      [customerNameEl, customerPhoneEl, bookingDateEl, bookingTimeEl].forEach(function (el) {
-        el.addEventListener('input', function () {
-          state.customerName = customerNameEl.value.trim();
-          state.phone = customerPhoneEl.value.trim();
-          state.bookingDate = bookingDateEl.value.trim();
-          state.bookingTime = bookingTimeEl.value.trim();
-          saveDraft();
-        });
-      });
-
-      // ======================================================================
-      // STEP 2: TABLE CARDS RENDERING & SELECTION
+      // RENDERING TABLES FROM FRESH DATABASE DATA (NEVER FAKE ON ERROR)
       // ======================================================================
       function updateSelectedSummary() {
-        if (!state.selectedTable) {
+        if (!state.selectedTable || state.selectedTable.is_booked) {
           selectedSummaryBox.classList.add('is-empty');
           selectedTableTitle.textContent = 'No table selected yet';
-          selectedTableSeats.textContent = 'Tap an available table above';
+          selectedTableSeats.textContent = 'Choose an available table above';
+          btnContinueToInfo.disabled = true;
           return;
         }
         selectedSummaryBox.classList.remove('is-empty');
         selectedTableTitle.textContent = 'Table ' + state.selectedTable.table_number;
         selectedTableSeats.textContent = state.selectedTable.seating_capacity + ' Seats · Selected';
+        btnContinueToInfo.disabled = false;
+      }
+
+      function renderErrorState(message) {
+        state.tables = [];
+        state.tablesLoaded = false;
+        state.selectedTable = null;
+        updateSelectedSummary();
+
+        tablesGrid.innerHTML =
+          '<div class="bt-grid-state is-error">' +
+            '<h3><i class="fa-solid fa-triangle-exclamation"></i> Unable to Load Live Table Availability</h3>' +
+            '<p>' + message + '</p>' +
+            '<button type="button" id="btnRetryTables" class="bt-btn bt-btn-green"><i class="fa-solid fa-rotate-right"></i> Retry</button>' +
+          '</div>';
+
+        const retryBtn = document.getElementById('btnRetryTables');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', function () {
+            loadLiveTables(false);
+          });
+        }
       }
 
       function renderTableCards() {
@@ -1105,7 +1134,10 @@
           card.className = 'bt-table-card ' + (isSelected ? 'is-selected' : (isBooked ? 'is-booked' : 'is-avail'));
           card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
           card.setAttribute('aria-label', 'Table ' + tbl.table_number + ', ' + tbl.seating_capacity + ' Seats, ' + (isSelected ? 'Selected' : (isBooked ? 'Booked' : 'Available')));
+
+          // Booked tables MUST be disabled and impossible to select
           if (isBooked) {
+            card.disabled = true;
             card.setAttribute('aria-disabled', 'true');
           }
 
@@ -1122,87 +1154,251 @@
             '<div class="bt-table-seats">' + tbl.seating_capacity + ' Seats</div>' +
             badgeHtml;
 
-          card.addEventListener('click', function () {
-            if (isBooked) {
-              showStep2Alert('Table ' + tbl.table_number + ' is already booked for this date and time. Please select an available table.', 'error');
-              return;
-            }
-            hideStep2Alert();
-            state.selectedTable = tbl;
-            saveDraft();
-            updateSelectedSummary();
-            renderTableCards();
-          });
+          if (!isBooked) {
+            card.addEventListener('click', function () {
+              hideStep1Alert();
+              state.selectedTable = tbl;
+              saveDraft();
+              updateSelectedSummary();
+              renderTableCards();
+            });
+          }
 
           tablesGrid.appendChild(card);
         });
       }
 
-      async function loadLiveTables() {
-        hideStep2Alert();
-        tablesGrid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#6B6560;">Checking live table availability...</div>';
+      async function loadLiveTables(silent) {
+        if (isFetching) return;
+        isFetching = true;
 
-        const data = await fetchBookingApi(state.bookingDate, state.bookingTime);
-        if (!data || !data.success) {
-          showStep2Alert((data && data.message) || 'Could not load tables right now. Please try again.', 'error');
-          return;
+        if (!silent && !state.tablesLoaded) {
+          tablesGrid.innerHTML =
+            '<div class="bt-grid-state">' +
+              '<h3><i class="fa-solid fa-spinner fa-spin"></i> Loading Tables...</h3>' +
+              '<p>Checking live table availability in Zaikaa Restaurant database...</p>' +
+            '</div>';
         }
 
-        state.durationMinutes = Number(data.booking_duration_minutes || DEFAULT_DURATION_MINUTES);
-        state.tables = data.restaurant_tables || [];
-        state.ipHasBooking = Boolean(data.ip_has_booking);
-        state.existingBooking = data.existing_booking || null;
+        try {
+          const data = await fetchBookingApi(state.bookingDate, state.bookingTime);
 
-        if (state.selectedTable) {
-          const refreshed = state.tables.find(function (t) {
-            return Number(t.id) === Number(state.selectedTable.id) && !t.is_booked;
-          });
-          state.selectedTable = refreshed || null;
-        } else {
-          const draft = loadDraft();
-          if (draft.selectedTableId) {
-            const matched = state.tables.find(function (t) {
-              return Number(t.id) === Number(draft.selectedTableId) && !t.is_booked;
-            });
-            if (matched) state.selectedTable = matched;
+          if (!data || !data.success || !Array.isArray(data.restaurant_tables) || data.restaurant_tables.length < 10) {
+            renderErrorState((data && data.message) || 'Live table availability could not be verified right now. Please try again.');
+            liveSyncText.textContent = 'Sync Error';
+            return;
           }
-        }
 
-        if (data.rate_limit && data.rate_limit.blocked) {
-          startCooldown(data.rate_limit.remaining_seconds, data.rate_limit.message);
-        } else if (state.ipHasBooking && state.existingBooking) {
-          showStep2Alert(
-            'You have already booked a table (Ref: ' + state.existingBooking.booking_code + ', Table ' + state.existingBooking.table_number + '). Only one active reservation is allowed per visitor.',
-            'warn'
-          );
-        }
+          state.durationMinutes = Number(data.booking_duration_minutes || DEFAULT_DURATION_MINUTES);
+          state.tables = data.restaurant_tables;
+          state.tablesLoaded = true;
+          state.ipHasBooking = Boolean(data.ip_has_booking);
+          state.existingBooking = data.existing_booking || null;
 
-        updateSelectedSummary();
-        renderTableCards();
+          // Update live sync badge timestamp
+          const nowClock = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          liveSyncText.textContent = 'Live · ' + nowClock;
+
+          // Reconcile currently selected table against fresh database status
+          const prevSelected = state.selectedTable;
+          if (prevSelected) {
+            const freshMatch = state.tables.find(function (t) { return Number(t.id) === Number(prevSelected.id); });
+            if (!freshMatch || freshMatch.is_booked) {
+              state.selectedTable = null;
+              saveDraft();
+              const conflictMsg = 'Table ' + prevSelected.table_number + ' was just booked for ' + state.bookingDate + ' at ' + formatTime12(state.bookingTime) + '. Please select another available table.';
+              showStep1Alert(conflictMsg, 'error');
+              if (state.step === 2) {
+                showStep2Error(conflictMsg + ' Click Back to choose another table.');
+              }
+            } else {
+              state.selectedTable = freshMatch;
+            }
+          } else {
+            const draft = loadDraft();
+            if (draft.selectedTableId) {
+              const draftMatch = state.tables.find(function (t) {
+                return Number(t.id) === Number(draft.selectedTableId) && !t.is_booked;
+              });
+              if (draftMatch) state.selectedTable = draftMatch;
+            }
+          }
+
+          // Display IP rate limit or existing active booking notice
+          if (data.rate_limit && data.rate_limit.blocked) {
+            startCooldown(data.rate_limit.remaining_seconds, data.rate_limit.message);
+          } else if (state.ipHasBooking && state.existingBooking) {
+            const existingMsg =
+              'You have already booked a table (Ref: ' + state.existingBooking.booking_code +
+              ', Table ' + state.existingBooking.table_number + ' on ' + state.existingBooking.booking_date +
+              '). Only one active confirmed reservation is allowed per IP.';
+            step1LimitText.textContent = existingMsg;
+            step1LimitAlert.classList.add('is-shown');
+            step2LimitText.textContent = existingMsg;
+            step2LimitAlert.classList.add('is-shown');
+          } else if (state.cooldownUntil <= Date.now()) {
+            step1LimitAlert.classList.remove('is-shown');
+            step2LimitAlert.classList.remove('is-shown');
+          }
+
+          updateSelectedSummary();
+          updateStep2Banner();
+          renderTableCards();
+        } finally {
+          isFetching = false;
+        }
       }
 
-      // Back Button -> returns to Customer Information form with all details preserved
-      btnBack.addEventListener('click', function () {
-        hideStep2Alert();
+      // ======================================================================
+      // LIVE AJAX POLLING EVERY 4 SECONDS (AUTOMATICALLY SHOWS NEW BOOKINGS)
+      // ======================================================================
+      function startPolling() {
+        stopPolling();
+        pollTimerId = setInterval(function () {
+          if (document.hidden || state.step === 3) return;
+          loadLiveTables(true);
+        }, POLL_INTERVAL_MS);
+      }
+
+      function stopPolling() {
+        if (pollTimerId) {
+          clearInterval(pollTimerId);
+          pollTimerId = null;
+        }
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && state.step !== 3) {
+          loadLiveTables(true);
+        }
+      });
+
+      // Cross-tab instant sync on static GitHub Pages preview
+      window.addEventListener('storage', function (e) {
+        if (isKnownStaticHost && e.key === STATIC_STORE_KEY && state.step !== 3) {
+          loadLiveTables(true);
+        }
+      });
+
+      // ======================================================================
+      // SYNC DATE & TIME BETWEEN STEP 1 FILTER BAR AND STEP 2 FORM
+      // ======================================================================
+      function handleScheduleChange(newDate, newTime) {
+        state.bookingDate = newDate;
+        state.bookingTime = newTime;
+        filterDateEl.value = newDate;
+        filterTimeEl.value = newTime;
+        bookingDateEl.value = newDate;
+        bookingTimeEl.value = newTime;
+        saveDraft();
+        hideStep1Alert();
+        hideStep2Error();
+        loadLiveTables(true);
+      }
+
+      filterDateEl.addEventListener('change', function () {
+        handleScheduleChange(filterDateEl.value.trim(), filterTimeEl.value.trim());
+      });
+      filterTimeEl.addEventListener('change', function () {
+        handleScheduleChange(filterDateEl.value.trim(), filterTimeEl.value.trim());
+      });
+      bookingDateEl.addEventListener('change', function () {
+        handleScheduleChange(bookingDateEl.value.trim(), bookingTimeEl.value.trim());
+      });
+      bookingTimeEl.addEventListener('change', function () {
+        handleScheduleChange(bookingDateEl.value.trim(), bookingTimeEl.value.trim());
+      });
+
+      [customerNameEl, customerPhoneEl].forEach(function (el) {
+        el.addEventListener('input', function () {
+          state.customerName = customerNameEl.value.trim();
+          state.phone = customerPhoneEl.value.trim();
+          saveDraft();
+        });
+      });
+
+      // ======================================================================
+      // STEP 1 -> STEP 2: CONTINUE BUTTON
+      // ======================================================================
+      btnContinueToInfo.addEventListener('click', function () {
+        hideStep1Alert();
+        if (!state.selectedTable || state.selectedTable.is_booked) {
+          showStep1Alert('Please select an available table before clicking Continue.', 'error');
+          return;
+        }
+        showStep(2);
+      });
+
+      // ======================================================================
+      // STEP 2 -> STEP 1: BACK BUTTON (PRESERVES TABLE & FORM DETAILS)
+      // ======================================================================
+      btnBackToTables.addEventListener('click', function () {
+        state.customerName = customerNameEl.value.trim();
+        state.phone = customerPhoneEl.value.trim();
+        state.bookingDate = bookingDateEl.value.trim();
+        state.bookingTime = bookingTimeEl.value.trim();
+        saveDraft();
+        hideStep2Error();
         showStep(1);
       });
 
-      // Confirm Table Button -> saves to zaika1_db with backend duration, IP & rate-limit validation
-      btnConfirmTable.addEventListener('click', async function () {
+      // ======================================================================
+      // STEP 2: CONFIRM BOOKING (SERVER AVAILABILITY RE-CHECK + DB INSERT)
+      // ======================================================================
+      customerInfoForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
         if (state.cooldownUntil > Date.now()) {
           return;
         }
 
-        hideStep2Alert();
+        hideStep2Error();
+
+        const nameVal = customerNameEl.value.trim();
+        const phoneVal = customerPhoneEl.value.trim();
+        const dateVal = bookingDateEl.value.trim();
+        const timeVal = bookingTimeEl.value.trim();
 
         if (!state.selectedTable || state.selectedTable.is_booked) {
-          showStep2Alert('Please select an available table before confirming your reservation.', 'error');
+          showStep2Error('Your selected table is no longer available. Please click Back and select another available table.');
+          return;
+        }
+        if (!nameVal) {
+          showStep2Error('Please enter your full name.');
+          customerNameEl.focus();
+          return;
+        }
+        if (phoneVal.replace(/[^0-9]/g, '').length < 7) {
+          showStep2Error('Please enter a valid phone number (at least 7 digits).');
+          customerPhoneEl.focus();
+          return;
+        }
+        if (!dateVal) {
+          showStep2Error('Please select a booking date.');
+          bookingDateEl.focus();
+          return;
+        }
+        if (!timeVal) {
+          showStep2Error('Please select a booking time.');
+          bookingTimeEl.focus();
           return;
         }
 
-        btnConfirmTable.disabled = true;
-        btnBack.disabled = true;
-        btnConfirmTable.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving Reservation...';
+        const chosenMs = toKarachiMs(dateVal, timeVal);
+        if (!isNaN(chosenMs) && chosenMs < getKarachiNowMs() - 60000) {
+          showStep2Error('Please choose a current or upcoming booking date and time (Pakistan Standard Time).');
+          bookingTimeEl.focus();
+          return;
+        }
+
+        state.customerName = nameVal;
+        state.phone = phoneVal;
+        state.bookingDate = dateVal;
+        state.bookingTime = timeVal;
+        saveDraft();
+
+        btnConfirmBooking.disabled = true;
+        btnBackToTables.disabled = true;
+        btnConfirmBooking.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Confirming Booking...';
 
         try {
           const result = await confirmBookingApi({
@@ -1220,7 +1416,7 @@
             try {
               localStorage.setItem(CONFIRMED_KEY, JSON.stringify(b));
               sessionStorage.removeItem(DRAFT_KEY);
-            } catch (e) {}
+            } catch (err) {}
 
             const endTimeLabel = b.reservation_end_time ? (' – ' + formatTime12(b.reservation_end_time)) : '';
             confSuccessMsg.textContent = data.message || 'Thank you for booking! Your table has been reserved successfully.';
@@ -1240,19 +1436,18 @@
           if (data.blocked) {
             startCooldown(data.remaining_seconds || 60, data.message || 'Please try again after 1 minute.');
           } else {
-            showStep2Alert(data.message || 'Unable to confirm your table. Please try again.', 'error');
+            showStep2Error(data.message || 'Unable to confirm booking right now. Please try again.');
             if (data.error_type === 'slot_booked') {
               state.selectedTable = null;
-              await loadLiveTables();
+              saveDraft();
+              await loadLiveTables(true);
             }
           }
-        } catch (err) {
-          showStep2Alert('Unable to connect to the reservation service. Please try again.', 'error');
         } finally {
-          btnBack.disabled = false;
-          btnConfirmTable.innerHTML = '<i class="fa-solid fa-check"></i> Confirm Table';
+          btnBackToTables.disabled = false;
+          btnConfirmBooking.innerHTML = '<i class="fa-solid fa-check"></i> Confirm Booking';
           if (state.cooldownUntil <= Date.now()) {
-            btnConfirmTable.disabled = false;
+            btnConfirmBooking.disabled = false;
           }
         }
       });
@@ -1262,40 +1457,28 @@
       });
 
       // ======================================================================
-      // INITIALIZATION
+      // INITIALIZATION (OPENS DIRECTLY ON STEP 1: TABLE SELECTION)
       // ======================================================================
-      async function init() {
+      function init() {
         const today = getKarachiTodayString();
+        filterDateEl.min = today;
         bookingDateEl.min = today;
 
         const draft = loadDraft();
-        state.customerName = draft.customerName || '';
-        state.phone = draft.phone || '';
         state.bookingDate = (draft.bookingDate && draft.bookingDate >= today) ? draft.bookingDate : today;
         state.bookingTime = draft.bookingTime || '19:00';
+        state.customerName = draft.customerName || '';
+        state.phone = draft.phone || '';
 
-        customerNameEl.value = state.customerName;
-        customerPhoneEl.value = state.phone;
+        filterDateEl.value = state.bookingDate;
+        filterTimeEl.value = state.bookingTime;
         bookingDateEl.value = state.bookingDate;
         bookingTimeEl.value = state.bookingTime;
+        customerNameEl.value = state.customerName;
+        customerPhoneEl.value = state.phone;
 
-        const data = await fetchBookingApi(state.bookingDate, state.bookingTime);
-        if (data && data.success) {
-          state.durationMinutes = Number(data.booking_duration_minutes || DEFAULT_DURATION_MINUTES);
-          state.tables = data.restaurant_tables || [];
-          state.ipHasBooking = Boolean(data.ip_has_booking);
-          state.existingBooking = data.existing_booking || null;
-
-          if (data.rate_limit && data.rate_limit.blocked) {
-            startCooldown(data.rate_limit.remaining_seconds, data.rate_limit.message);
-          } else if (state.ipHasBooking && state.existingBooking) {
-            globalLimitText1.textContent =
-              'You have already booked a table (Ref: ' + state.existingBooking.booking_code +
-              ', Table ' + state.existingBooking.table_number + ' on ' + state.existingBooking.booking_date +
-              '). Only one active reservation is allowed per visitor.';
-            globalLimitAlert1.classList.add('is-shown');
-          }
-        }
+        showStep(1, false);
+        startPolling();
       }
 
       init();

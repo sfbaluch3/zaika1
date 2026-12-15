@@ -36,8 +36,13 @@ $responseCode    = 200;
 try {
     $pdo = getZaikaaDB();
 
-    // Per-IP lock to prevent race conditions and concurrent duplicate inserts
+    // Concurrency-safe MySQL locks: table lock (when provided) + IP lock to stop double-booking races
+    $tableLockName = $restaurantTableId > 0 ? ('zaika1_table_' . $restaurantTableId) : null;
     $lockName = 'zaika1_confirm_' . md5($ip);
+    if ($tableLockName !== null) {
+        $tLockStmt = $pdo->prepare('SELECT GET_LOCK(?, 5)');
+        $tLockStmt->execute([$tableLockName]);
+    }
     $lockStmt = $pdo->prepare('SELECT GET_LOCK(?, 5)');
     $lockStmt->execute([$lockName]);
 
@@ -343,6 +348,10 @@ try {
     } finally {
         $rel = $pdo->prepare('SELECT RELEASE_LOCK(?)');
         $rel->execute([$lockName]);
+        if ($tableLockName !== null) {
+            $relT = $pdo->prepare('SELECT RELEASE_LOCK(?)');
+            $relT->execute([$tableLockName]);
+        }
     }
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) {
