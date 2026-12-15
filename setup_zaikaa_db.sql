@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS `reserved_slots` (
   `booking_id` INT NOT NULL,
   `booking_date` DATE NOT NULL,
   `booking_time` TIME NOT NULL,
+  `reservation_end_time` TIME NULL,
   `table_option_id` INT NOT NULL,
   `restaurant_table_id` INT NULL,
   `table_number` INT NOT NULL DEFAULT 0,
@@ -193,7 +194,8 @@ INSERT IGNORE INTO `booking_settings` (`setting_key`, `setting_value`) VALUES
   ('booking_duration_minutes', '60'),
   ('max_party_size', '50'),
   ('advance_booking_days', '30'),
-  ('session_expiry_minutes', '60');
+  ('session_expiry_minutes', '60'),
+  ('timezone', 'Asia/Karachi');
 
 -- Seed 24 menu_items across all 8 categories
 INSERT IGNORE INTO `menu_items` (`name`, `description`, `image`, `category`, `price`, `is_available`) VALUES

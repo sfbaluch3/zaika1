@@ -1,5 +1,8 @@
 <?php
-// Core database, auto-release, IP attempt control, and hourly session helpers for Zaikaa (zaika1_db)
+// Core database, Pakistan Standard Time (Asia/Karachi), full-duration auto-release,
+// IP attempt control, and hourly session helpers for Zaikaa (zaika1_db)
+
+date_default_timezone_set('Asia/Karachi');
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -9,6 +12,8 @@ const ZAIKAA_DB_HOST = '127.0.0.1';
 const ZAIKAA_DB_NAME = 'zaika1_db';
 const ZAIKAA_DB_USER = 'root';
 const ZAIKAA_DB_PASS = '';
+const ZAIKAA_TIMEZONE = 'Asia/Karachi';
+const ZAIKAA_TIMEZONE_OFFSET = '+05:00';
 const ZAIKAA_ERROR_LOG = __DIR__ . '/db_errors.log';
 
 /**
@@ -32,7 +37,7 @@ function logZaikaaError(string $context, Throwable $e): void
 }
 
 /**
- * Shared PDO connection to zaika1_db.
+ * Shared PDO connection to zaika1_db locked to Pakistan Standard Time (+05:00).
  */
 function getZaikaaDB(): PDO
 {
@@ -50,6 +55,7 @@ function getZaikaaDB(): PDO
 
     try {
         $pdo = new PDO($dsn, ZAIKAA_DB_USER, ZAIKAA_DB_PASS, $options);
+        $pdo->exec("SET time_zone = '" . ZAIKAA_TIMEZONE_OFFSET . "'");
     } catch (PDOException $e) {
         logZaikaaError('getZaikaaDB', $e);
         throw $e;
@@ -87,6 +93,7 @@ function getBookingSettings(PDO $pdo): array
         'max_party_size'           => '50',
         'advance_booking_days'     => '30',
         'session_expiry_minutes'   => '60',
+        'timezone'                 => ZAIKAA_TIMEZONE,
     ];
 
     try {
@@ -102,33 +109,62 @@ function getBookingSettings(PDO $pdo): array
 }
 
 /**
+ * Return configured reservation duration in minutes (default 60 minutes).
+ */
+function getBookingDurationMinutes(PDO $pdo): int
+{
+    $settings = getBookingSettings($pdo);
+    $dur = (int)($settings['booking_duration_minutes'] ?? 60);
+    return ($dur >= 15 && $dur <= 480) ? $dur : 60;
+}
+
+/**
+ * Compute reservation end time (HH:MM:SS) from booking date, start time, and configured duration.
+ */
+function computeReservationEndTime(string $bookingDate, string $normalizedStartTime, int $durationMinutes): string
+{
+    $tz = new DateTimeZone(ZAIKAA_TIMEZONE);
+    $dt = new DateTimeImmutable($bookingDate . ' ' . $normalizedStartTime, $tz);
+    $end = $dt->modify('+' . $durationMinutes . ' minutes');
+    return $end->format('H:i:s');
+}
+
+/**
  * Automatically release tables when:
- * 1. A reservation's date and time have passed -> status='Completed' & slot='Released'
- * 2. A reservation has been cancelled -> slot='Released'
+ * 1. A reservation's FULL duration has passed (booking_start + duration <= NOW() in Asia/Karachi)
+ *    -> bookings.status = 'Completed' & reserved_slots.status = 'Released'.
+ *    (Does NOT mark Completed immediately when starting time passes!)
+ * 2. A reservation has been cancelled -> reserved_slots.status = 'Released'.
  * Protects all historical booking rows without deleting them.
  */
-function releaseExpiredAndCancelledSlots(PDO $pdo): void
+function releaseExpiredAndCancelledSlots(PDO $pdo): int
 {
-    // 1. Mark past confirmed reservations as Completed
-    $pdo->exec(
+    $duration = getBookingDurationMinutes($pdo);
+
+    // 1. Mark confirmed bookings as Completed ONLY after full duration has elapsed
+    $updBookings = $pdo->prepare(
         "UPDATE bookings
          SET status = 'Completed'
          WHERE LOWER(status) = 'confirmed'
-           AND TIMESTAMP(booking_date, booking_time) < NOW()"
+           AND DATE_ADD(TIMESTAMP(booking_date, booking_time), INTERVAL ? MINUTE) <= NOW()"
     );
+    $updBookings->execute([$duration]);
 
-    // 2. Release reserved_slots whose parent booking is Cancelled/Completed or whose date+time has passed
-    $pdo->exec(
+    // 2. Release reserved_slots whose full duration has elapsed OR whose parent booking is Cancelled/Completed
+    $updSlots = $pdo->prepare(
         "UPDATE reserved_slots rs
          LEFT JOIN bookings b ON b.id = rs.booking_id
          SET rs.status = 'Released'
          WHERE LOWER(rs.status) = 'reserved'
            AND (
-             TIMESTAMP(rs.booking_date, rs.booking_time) < NOW()
+             DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL ? MINUTE) <= NOW()
              OR b.id IS NULL
              OR LOWER(b.status) IN ('cancelled', 'canceled', 'completed')
            )"
     );
+    $updSlots->execute([$duration]);
+
+    return $duration;
 }
 
 /**
@@ -194,14 +230,16 @@ function getOrRefreshBookingSession(PDO $pdo, string $ip): array
 }
 
 /**
- * Check if an IP address currently has an active confirmed reservation.
+ * Check if an IP address currently has an active confirmed reservation (until its full duration ends).
  * Stays enforced even after sessions expire.
  */
 function findBookingByIp(PDO $pdo, string $ip): ?array
 {
+    $duration = getBookingDurationMinutes($pdo);
     $stmt = $pdo->prepare(
         "SELECT b.id, b.booking_code, b.customer_name, b.phone, b.booking_date,
                 TIME_FORMAT(b.booking_time, '%H:%i') AS booking_time,
+                TIME_FORMAT(DATE_ADD(TIMESTAMP(b.booking_date, b.booking_time), INTERVAL ? MINUTE), '%H:%i') AS reservation_end_time,
                 b.table_number, b.status, b.food_total, t.table_name AS option_name,
                 rt.seating_capacity, rt.zone
          FROM bookings b
@@ -209,11 +247,11 @@ function findBookingByIp(PDO $pdo, string $ip): ?array
          LEFT JOIN restaurant_tables rt ON rt.id = b.restaurant_table_id
          WHERE b.ip_address = ?
            AND LOWER(b.status) = 'confirmed'
-           AND TIMESTAMP(b.booking_date, b.booking_time) >= NOW()
+           AND DATE_ADD(TIMESTAMP(b.booking_date, b.booking_time), INTERVAL ? MINUTE) > NOW()
          ORDER BY b.id DESC
          LIMIT 1"
     );
-    $stmt->execute([$ip]);
+    $stmt->execute([$duration, $ip, $duration]);
     $row = $stmt->fetch();
     return $row ?: null;
 }

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Book A Table - ZAIKA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=6">
-  <link rel="stylesheet" href="editorial.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="editorial.css?v=7">
 </head>
 <body>
 
@@ -43,7 +43,7 @@
   </header>
 
   <!-- ======================================================================
-       BOOK TABLE PAGE (BURGUNDY, ROSE GOLD & IVORY 2-STEP DESIGN)
+       BOOK TABLE PAGE (DARK GREEN, GOLDEN & SOFT CREAM 2-STEP DESIGN)
        ====================================================================== -->
   <main class="bt-page">
 
@@ -65,7 +65,7 @@
             class="bt-hero-image"
           >
           <span class="bt-hero-caption">
-            <i class="fa-solid fa-clock"></i> Open Daily: 12:00 PM – 12:00 AM · Main Tariq Road, Karachi
+            <i class="fa-solid fa-clock"></i> Open Daily: 12:00 PM – 12:00 AM (PKT) · Main Tariq Road, Karachi
           </span>
         </div>
       </div>
@@ -161,7 +161,7 @@
             </div>
 
             <div class="bt-form-actions">
-              <button type="submit" id="btnContinue" class="bt-btn bt-btn-rosegold">
+              <button type="submit" id="btnContinue" class="bt-btn bt-btn-gold">
                 Continue <i class="fa-solid fa-arrow-right"></i>
               </button>
             </div>
@@ -234,12 +234,12 @@
             <div class="bt-selected-summary-meta" id="selectedTableSeats">Tap an available table above</div>
           </div>
 
-          <!-- Action Buttons: Back (Burgundy) & Confirm Table (Rose Gold) -->
+          <!-- Action Buttons: Back (Dark Green) & Confirm Table (Golden) -->
           <div class="bt-table-actions">
-            <button type="button" id="btnBack" class="bt-btn bt-btn-burgundy">
+            <button type="button" id="btnBack" class="bt-btn bt-btn-green">
               <i class="fa-solid fa-arrow-left"></i> Back
             </button>
-            <button type="button" id="btnConfirmTable" class="bt-btn bt-btn-rosegold">
+            <button type="button" id="btnConfirmTable" class="bt-btn bt-btn-gold">
               <i class="fa-solid fa-check"></i> Confirm Table
             </button>
           </div>
@@ -248,7 +248,7 @@
     </section>
 
     <!-- ====================================================================
-         BOOKING CONFIRMATION SECTION (SHOWN AFTER SUCCESSFUL SAVE)
+         FINAL BOOKING CONFIRMATION SECTION
          ==================================================================== -->
     <section class="bt-step-panel" id="confirmPanel">
       <div class="bt-confirm-section">
@@ -256,13 +256,17 @@
           <div class="bt-confirm-icon">
             <i class="fa-solid fa-check"></i>
           </div>
-          <h2 class="bt-confirm-title">Table Reserved Successfully!</h2>
-          <p class="bt-confirm-desc" id="confSuccessMsg">
-            Your reservation has been saved successfully. We look forward to welcoming you at Zaikaa Restaurant.
+          <h2 class="bt-confirm-title" id="confSuccessMsg">Thank you for booking! Your table has been reserved successfully.</h2>
+          <p class="bt-confirm-desc">
+            Please keep your booking number for arrival at Zaikaa Restaurant (Pakistan Standard Time — Asia/Karachi).
           </p>
           <div class="bt-code-pill" id="confBookingCode">ZAIKAA-00000000-0000</div>
 
           <div class="bt-confirm-details">
+            <div class="bt-detail-row">
+              <span>Booking Number</span>
+              <strong id="confNumberRow">—</strong>
+            </div>
             <div class="bt-detail-row">
               <span>Customer Name</span>
               <strong id="confName">—</strong>
@@ -270,14 +274,6 @@
             <div class="bt-detail-row">
               <span>Phone Number</span>
               <strong id="confPhone">—</strong>
-            </div>
-            <div class="bt-detail-row">
-              <span>Booking Date</span>
-              <strong id="confDate">—</strong>
-            </div>
-            <div class="bt-detail-row">
-              <span>Booking Time</span>
-              <strong id="confTime">—</strong>
             </div>
             <div class="bt-detail-row">
               <span>Selected Table</span>
@@ -288,16 +284,24 @@
               <strong id="confSeats">—</strong>
             </div>
             <div class="bt-detail-row">
+              <span>Booking Date</span>
+              <strong id="confDate">—</strong>
+            </div>
+            <div class="bt-detail-row">
+              <span>Booking Time</span>
+              <strong id="confTime">—</strong>
+            </div>
+            <div class="bt-detail-row">
               <span>Status</span>
-              <strong style="color: #4E8A63;">Confirmed</strong>
+              <strong style="color: #4B8B62;">Confirmed</strong>
             </div>
           </div>
 
           <div class="bt-confirm-actions no-print">
-            <button type="button" id="btnPrintConfirm" class="bt-btn bt-btn-outline">
-              <i class="fa-solid fa-print"></i> Print Confirmation
+            <button type="button" id="btnPrintConfirm" class="bt-btn bt-btn-gold">
+              <i class="fa-solid fa-print"></i> Print Booking Confirmation
             </button>
-            <a href="index.html" class="bt-btn bt-btn-rosegold">
+            <a href="index.html" class="bt-btn bt-btn-green">
               Return to Home <i class="fa-solid fa-house"></i>
             </a>
           </div>
@@ -343,22 +347,23 @@
 
   <script>
     (function () {
-      const DRAFT_KEY = 'zaika1_bt_draft_v2';
+      const DRAFT_KEY = 'zaika1_bt_draft_v3';
       const CONFIRMED_KEY = 'zaikaa_confirmed_booking_v1';
-      const STATIC_STORE_KEY = 'zaika1_static_db_v2';
+      const STATIC_STORE_KEY = 'zaika1_static_db_v3';
+      const DEFAULT_DURATION_MINUTES = 60;
 
       // Exact 10 restaurant tables & seating capacities (shared with zaika1_db)
       const DEFAULT_TABLES = [
-        { id: 1,  table_number: 1,  seating_capacity: 2,  zone: 'Window Alcove' },
-        { id: 2,  table_number: 2,  seating_capacity: 2,  zone: 'Window Alcove' },
+        { id: 1,  table_number: 1,  seating_capacity: 2,  zone: 'Window Corner' },
+        { id: 2,  table_number: 2,  seating_capacity: 2,  zone: 'Cozy Alcove' },
         { id: 3,  table_number: 3,  seating_capacity: 4,  zone: 'Main Dining Hall' },
-        { id: 4,  table_number: 4,  seating_capacity: 4,  zone: 'Main Dining Hall' },
-        { id: 5,  table_number: 5,  seating_capacity: 4,  zone: 'Main Dining Hall' },
-        { id: 6,  table_number: 6,  seating_capacity: 6,  zone: 'Family Lounge' },
+        { id: 4,  table_number: 4,  seating_capacity: 4,  zone: 'Garden View' },
+        { id: 5,  table_number: 5,  seating_capacity: 4,  zone: 'Center Lounge' },
+        { id: 6,  table_number: 6,  seating_capacity: 6,  zone: 'Family Hall' },
         { id: 7,  table_number: 7,  seating_capacity: 6,  zone: 'Family Lounge' },
-        { id: 8,  table_number: 8,  seating_capacity: 8,  zone: 'Family Pavilion' },
-        { id: 9,  table_number: 9,  seating_capacity: 8,  zone: 'Family Pavilion' },
-        { id: 10, table_number: 10, seating_capacity: 10, zone: 'Grand Royal Hall' }
+        { id: 8,  table_number: 8,  seating_capacity: 8,  zone: 'Royal Family Section' },
+        { id: 9,  table_number: 9,  seating_capacity: 8,  zone: 'Heritage Wing' },
+        { id: 10, table_number: 10, seating_capacity: 10, zone: 'Grand Celebration Area' }
       ];
 
       let isStaticHost = false;
@@ -370,6 +375,7 @@
         phone: '',
         bookingDate: '',
         bookingTime: '19:00',
+        durationMinutes: DEFAULT_DURATION_MINUTES,
         tables: [],
         selectedTable: null,
         cooldownUntil: 0,
@@ -378,55 +384,86 @@
       };
 
       // DOM elements
-      const step1Panel        = document.getElementById('step1Panel');
-      const step2Panel        = document.getElementById('step2Panel');
-      const confirmPanel      = document.getElementById('confirmPanel');
-      const progressSection   = document.getElementById('progressSection');
-      const stepIndicator1    = document.getElementById('stepIndicator1');
-      const stepIndicator2    = document.getElementById('stepIndicator2');
-      const stepCircle1       = document.getElementById('stepCircle1');
-      const stepCircle2       = document.getElementById('stepCircle2');
-      const progressLine      = document.getElementById('progressLine');
+      const step1Panel         = document.getElementById('step1Panel');
+      const step2Panel         = document.getElementById('step2Panel');
+      const confirmPanel       = document.getElementById('confirmPanel');
+      const progressSection    = document.getElementById('progressSection');
+      const stepIndicator1     = document.getElementById('stepIndicator1');
+      const stepIndicator2     = document.getElementById('stepIndicator2');
+      const stepCircle1        = document.getElementById('stepCircle1');
+      const stepCircle2        = document.getElementById('stepCircle2');
+      const progressLine       = document.getElementById('progressLine');
 
-      const customerInfoForm  = document.getElementById('customerInfoForm');
-      const customerNameEl    = document.getElementById('customerName');
-      const customerPhoneEl   = document.getElementById('customerPhone');
-      const bookingDateEl     = document.getElementById('bookingDate');
-      const bookingTimeEl     = document.getElementById('bookingTime');
-      const btnContinue       = document.getElementById('btnContinue');
+      const customerInfoForm   = document.getElementById('customerInfoForm');
+      const customerNameEl     = document.getElementById('customerName');
+      const customerPhoneEl    = document.getElementById('customerPhone');
+      const bookingDateEl      = document.getElementById('bookingDate');
+      const bookingTimeEl      = document.getElementById('bookingTime');
 
-      const globalLimitAlert1 = document.getElementById('globalLimitAlert1');
-      const globalLimitText1  = document.getElementById('globalLimitText1');
-      const step1ErrorAlert   = document.getElementById('step1ErrorAlert');
-      const step1ErrorText    = document.getElementById('step1ErrorText');
+      const globalLimitAlert1  = document.getElementById('globalLimitAlert1');
+      const globalLimitText1   = document.getElementById('globalLimitText1');
+      const step1ErrorAlert    = document.getElementById('step1ErrorAlert');
+      const step1ErrorText     = document.getElementById('step1ErrorText');
 
-      const stripName         = document.getElementById('stripName');
-      const stripPhone        = document.getElementById('stripPhone');
-      const stripDate         = document.getElementById('stripDate');
-      const stripTime         = document.getElementById('stripTime');
-      const step2Alert        = document.getElementById('step2Alert');
-      const step2AlertText    = document.getElementById('step2AlertText');
-      const tablesGrid        = document.getElementById('tablesGrid');
+      const stripName          = document.getElementById('stripName');
+      const stripPhone         = document.getElementById('stripPhone');
+      const stripDate          = document.getElementById('stripDate');
+      const stripTime          = document.getElementById('stripTime');
+      const step2Alert         = document.getElementById('step2Alert');
+      const step2AlertText     = document.getElementById('step2AlertText');
+      const tablesGrid         = document.getElementById('tablesGrid');
       const selectedSummaryBox = document.getElementById('selectedSummaryBox');
       const selectedTableTitle = document.getElementById('selectedTableTitle');
       const selectedTableSeats = document.getElementById('selectedTableSeats');
-      const btnBack           = document.getElementById('btnBack');
-      const btnConfirmTable   = document.getElementById('btnConfirmTable');
+      const btnBack            = document.getElementById('btnBack');
+      const btnConfirmTable    = document.getElementById('btnConfirmTable');
 
-      const confSuccessMsg    = document.getElementById('confSuccessMsg');
-      const confBookingCode   = document.getElementById('confBookingCode');
-      const confName          = document.getElementById('confName');
-      const confPhone         = document.getElementById('confPhone');
-      const confDate          = document.getElementById('confDate');
-      const confTime          = document.getElementById('confTime');
-      const confTable         = document.getElementById('confTable');
-      const confSeats         = document.getElementById('confSeats');
-      const btnPrintConfirm   = document.getElementById('btnPrintConfirm');
+      const confSuccessMsg     = document.getElementById('confSuccessMsg');
+      const confBookingCode    = document.getElementById('confBookingCode');
+      const confNumberRow      = document.getElementById('confNumberRow');
+      const confName           = document.getElementById('confName');
+      const confPhone          = document.getElementById('confPhone');
+      const confDate           = document.getElementById('confDate');
+      const confTime           = document.getElementById('confTime');
+      const confTable          = document.getElementById('confTable');
+      const confSeats          = document.getElementById('confSeats');
+      const btnPrintConfirm    = document.getElementById('btnPrintConfirm');
 
-      // Date formatting helpers
-      function getTodayString() {
+      // Pakistan Standard Time (Asia/Karachi, UTC+5) date/time helpers
+      function getKarachiNowMs() {
+        return Date.now();
+      }
+
+      function getKarachiTodayString() {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Karachi',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+          }).formatToParts(new Date());
+          const map = {};
+          parts.forEach(function (p) { map[p.type] = p.value; });
+          if (map.year && map.month && map.day) {
+            return map.year + '-' + map.month + '-' + map.day;
+          }
+        } catch (e) {}
         const d = new Date();
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function toKarachiMs(dateStr, timeStr) {
+        const t = String(timeStr || '00:00');
+        const full = t.length === 5 ? (t + ':00') : t;
+        return new Date(dateStr + 'T' + full + '+05:00').getTime();
+      }
+
+      function addMinutesToTime(hhmm, minutes) {
+        const parts = String(hhmm || '00:00').split(':');
+        const totalMins = ((parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0) + minutes) % (24 * 60);
+        const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+        const mm = String(totalMins % 60).padStart(2, '0');
+        return hh + ':' + mm;
       }
 
       function formatTime12(hhmm) {
@@ -448,20 +485,9 @@
         return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
       }
 
-      function toTimestampMs(dateStr, timeStr) {
-        const t = String(timeStr || '00:00');
-        const full = t.length === 5 ? (t + ':00') : t;
-        return new Date(dateStr + 'T' + full).getTime();
-      }
-
-      function toSecondsOfDay(timeStr) {
-        const p = String(timeStr || '00:00').split(':');
-        return (parseInt(p[0], 10) || 0) * 3600 + (parseInt(p[1], 10) || 0) * 60;
-      }
-
       // ======================================================================
       // STATIC-HOST FALLBACK (RUNS ONLY ON GITHUB PAGES WHEN PHP IS UNAVAILABLE)
-      // Mirrors zaika1_db tables, overlap checks, auto-release & rate limits.
+      // Mirrors zaika1_db full-duration release, Asia/Karachi time & IP limits.
       // ======================================================================
       function loadStaticStore() {
         let store = null;
@@ -485,32 +511,36 @@
       }
 
       function releaseExpiredStatic(store) {
-        const nowMs = Date.now();
+        const nowMs = getKarachiNowMs();
+        const durMs = DEFAULT_DURATION_MINUTES * 60000;
         let changed = false;
+
         store.bookings.forEach(function (b) {
           if (String(b.status).toLowerCase() === 'confirmed') {
-            const slotMs = toTimestampMs(b.booking_date, b.booking_time);
-            if (!isNaN(slotMs) && slotMs < nowMs) {
+            const endMs = toKarachiMs(b.booking_date, b.booking_time) + durMs;
+            if (!isNaN(endMs) && endMs <= nowMs) {
               b.status = 'Completed';
               changed = true;
             }
           }
         });
+
         store.reserved_slots.forEach(function (s) {
           if (String(s.status).toLowerCase() === 'reserved') {
-            const slotMs = toTimestampMs(s.booking_date, s.booking_time);
+            const endMs = toKarachiMs(s.booking_date, s.booking_time) + durMs;
             const parent = store.bookings.find(function (b) { return Number(b.id) === Number(s.booking_id); });
-            if ((!isNaN(slotMs) && slotMs < nowMs) || (parent && String(parent.status).toLowerCase() !== 'confirmed')) {
+            if ((!isNaN(endMs) && endMs <= nowMs) || (parent && String(parent.status).toLowerCase() !== 'confirmed')) {
               s.status = 'Released';
               changed = true;
             }
           }
         });
+
         if (changed) saveStaticStore(store);
       }
 
       function checkStaticRateLimit(store) {
-        const nowMs = Date.now();
+        const nowMs = getKarachiNowMs();
         const recent = store.attempts.filter(function (a) { return nowMs - a.ts <= 60000; });
         const dup = recent.find(function (a) { return a.attempt >= 99; });
         if (dup) {
@@ -544,20 +574,24 @@
       function buildStaticBookingData(date, time) {
         const store = loadStaticStore();
         releaseExpiredStatic(store);
-        const nowMs = Date.now();
+        const nowMs = getKarachiNowMs();
+        const durMs = DEFAULT_DURATION_MINUTES * 60000;
         const bookedIds = {};
 
         store.reserved_slots.forEach(function (s) {
           if (String(s.status).toLowerCase() !== 'reserved') return;
+          const slotStart = toKarachiMs(s.booking_date, s.booking_time);
+          const slotEnd = slotStart + durMs;
+          if (isNaN(slotStart) || slotEnd <= nowMs) return;
+
           if (date && time) {
-            if (s.booking_date === date && Math.abs(toSecondsOfDay(s.booking_time) - toSecondsOfDay(time)) < 3600) {
+            const reqStart = toKarachiMs(date, time);
+            const reqEnd = reqStart + durMs;
+            if (slotStart < reqEnd && slotEnd > reqStart) {
               bookedIds[Number(s.restaurant_table_id)] = true;
             }
           } else {
-            const slotMs = toTimestampMs(s.booking_date, s.booking_time);
-            if (!isNaN(slotMs) && slotMs >= nowMs) {
-              bookedIds[Number(s.restaurant_table_id)] = true;
-            }
+            bookedIds[Number(s.restaurant_table_id)] = true;
           }
         });
 
@@ -574,12 +608,14 @@
         });
 
         const existing = store.bookings.find(function (b) {
-          return String(b.status).toLowerCase() === 'confirmed' && toTimestampMs(b.booking_date, b.booking_time) >= nowMs;
+          return String(b.status).toLowerCase() === 'confirmed' && (toKarachiMs(b.booking_date, b.booking_time) + durMs) > nowMs;
         }) || null;
 
         return {
           success: true,
           database: 'zaika1_db',
+          timezone: 'Asia/Karachi',
+          booking_duration_minutes: DEFAULT_DURATION_MINUTES,
           rate_limit: checkStaticRateLimit(store),
           restaurant_tables: tables,
           ip_has_booking: Boolean(existing),
@@ -590,7 +626,8 @@
       function confirmStaticBooking(payload) {
         const store = loadStaticStore();
         releaseExpiredStatic(store);
-        const nowMs = Date.now();
+        const nowMs = getKarachiNowMs();
+        const durMs = DEFAULT_DURATION_MINUTES * 60000;
         const limit = checkStaticRateLimit(store);
 
         if (limit.blocked) {
@@ -608,7 +645,7 @@
         }
 
         const existing = store.bookings.find(function (b) {
-          return String(b.status).toLowerCase() === 'confirmed' && toTimestampMs(b.booking_date, b.booking_time) >= nowMs;
+          return String(b.status).toLowerCase() === 'confirmed' && (toKarachiMs(b.booking_date, b.booking_time) + durMs) > nowMs;
         });
 
         if (existing) {
@@ -650,11 +687,15 @@
           return { ok: false, data: { success: false, inserted: false, message: 'Selected table does not exist.' } };
         }
 
+        const reqStart = toKarachiMs(payload.booking_date, payload.booking_time);
+        const reqEnd = reqStart + durMs;
+
         const overlap = store.reserved_slots.some(function (s) {
-          return String(s.status).toLowerCase() === 'reserved'
-            && s.booking_date === payload.booking_date
-            && Number(s.restaurant_table_id) === tbl.id
-            && Math.abs(toSecondsOfDay(s.booking_time) - toSecondsOfDay(payload.booking_time)) < 3600;
+          if (String(s.status).toLowerCase() !== 'reserved') return false;
+          if (Number(s.restaurant_table_id) !== tbl.id) return false;
+          const slotStart = toKarachiMs(s.booking_date, s.booking_time);
+          const slotEnd = slotStart + durMs;
+          return slotEnd > nowMs && slotStart < reqEnd && slotEnd > reqStart;
         });
 
         if (overlap) {
@@ -671,6 +712,7 @@
 
         const id = store.bookings.length + 1;
         const code = 'ZAIKAA-' + payload.booking_date.replace(/-/g, '') + '-' + Math.floor(1000 + Math.random() * 9000);
+        const endTime = addMinutesToTime(payload.booking_time, DEFAULT_DURATION_MINUTES);
         const bookingObj = {
           id: id,
           booking_code: code,
@@ -678,6 +720,9 @@
           phone: payload.phone,
           booking_date: payload.booking_date,
           booking_time: payload.booking_time,
+          reservation_end_time: endTime,
+          duration_minutes: DEFAULT_DURATION_MINUTES,
+          timezone: 'Asia/Karachi',
           table_number: tbl.table_number,
           seating_capacity: tbl.seating_capacity,
           zone: tbl.zone,
@@ -689,6 +734,7 @@
           booking_id: id,
           booking_date: payload.booking_date,
           booking_time: payload.booking_time,
+          reservation_end_time: endTime,
           restaurant_table_id: tbl.id,
           table_number: tbl.table_number,
           status: 'Reserved'
@@ -701,7 +747,7 @@
             success: true,
             inserted: true,
             blocked: false,
-            message: 'Your reservation is confirmed! Table ' + tbl.table_number + ' (' + tbl.seating_capacity + ' Seats) has been booked successfully.',
+            message: 'Thank you for booking! Your table has been reserved successfully.',
             booking: bookingObj
           }
         };
@@ -756,7 +802,7 @@
       }
 
       // ======================================================================
-      // DRAFT PERSISTENCE (NEVER LOSE DETAILS ACROSS CONTINUE / BACK)
+      // DRAFT PERSISTENCE (PRESERVES ALL DETAILS ACROSS CONTINUE / BACK)
       // ======================================================================
       function saveDraft() {
         try {
@@ -837,18 +883,18 @@
       // SIMPLE TOP-VIEW SVG TABLE GRAPHIC FOR 2, 4, 6, 8, 10 SEATS
       // ======================================================================
       function buildTableSvg(seats, mode) {
-        let fill = '#EDF7F0';
-        let stroke = '#4E8A63';
-        let chair = '#7AB88F';
+        let fill = '#EDF7F1';
+        let stroke = '#4B8B62';
+        let chair = '#7BB891';
 
         if (mode === 'booked') {
           fill = '#FCEFEF';
           stroke = '#B84A4A';
           chair = '#D88888';
         } else if (mode === 'selected') {
-          fill = '#FCEFF1';
-          stroke = '#B76E79';
-          chair = '#B76E79';
+          fill = '#FDF8E7';
+          stroke = '#D4AF37';
+          chair = '#D4AF37';
         }
 
         if (seats <= 2) {
@@ -917,7 +963,7 @@
       }
 
       // ======================================================================
-      // STEP NAVIGATION & 2-STEP PROGRESS BAR UPDATE
+      // STEP NAVIGATION & 2-STEP GOLDEN PROGRESS BAR UPDATE
       // ======================================================================
       function syncProgressBar(step) {
         stepIndicator1.classList.remove('is-active', 'is-done', 'is-clickable');
@@ -1000,9 +1046,9 @@
           return false;
         }
 
-        const chosenMs = toTimestampMs(dateVal, timeVal);
-        if (!isNaN(chosenMs) && chosenMs < Date.now() - 60000) {
-          showStep1Error('Please choose a current or upcoming booking date and time.');
+        const chosenMs = toKarachiMs(dateVal, timeVal);
+        if (!isNaN(chosenMs) && chosenMs < getKarachiNowMs() - 60000) {
+          showStep1Error('Please choose a current or upcoming booking date and time (Pakistan Standard Time).');
           bookingTimeEl.focus();
           return false;
         }
@@ -1021,7 +1067,6 @@
         showStep(2);
       });
 
-      // Keep form changes saved live so Back never loses edits
       [customerNameEl, customerPhoneEl, bookingDateEl, bookingTimeEl].forEach(function (el) {
         el.addEventListener('input', function () {
           state.customerName = customerNameEl.value.trim();
@@ -1044,7 +1089,7 @@
         }
         selectedSummaryBox.classList.remove('is-empty');
         selectedTableTitle.textContent = 'Table ' + state.selectedTable.table_number;
-        selectedTableSeats.textContent = state.selectedTable.seating_capacity + ' Seats · Ready to Confirm';
+        selectedTableSeats.textContent = state.selectedTable.seating_capacity + ' Seats · Selected';
       }
 
       function renderTableCards() {
@@ -1095,7 +1140,7 @@
 
       async function loadLiveTables() {
         hideStep2Alert();
-        tablesGrid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#6E6560;">Loading live table availability...</div>';
+        tablesGrid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#6B6560;">Checking live table availability...</div>';
 
         const data = await fetchBookingApi(state.bookingDate, state.bookingTime);
         if (!data || !data.success) {
@@ -1103,6 +1148,7 @@
           return;
         }
 
+        state.durationMinutes = Number(data.booking_duration_minutes || DEFAULT_DURATION_MINUTES);
         state.tables = data.restaurant_tables || [];
         state.ipHasBooking = Boolean(data.ip_has_booking);
         state.existingBooking = data.existing_booking || null;
@@ -1141,7 +1187,7 @@
         showStep(1);
       });
 
-      // Confirm Table Button -> saves to zaika1_db with full backend IP & rate-limit validation
+      // Confirm Table Button -> saves to zaika1_db with backend duration, IP & rate-limit validation
       btnConfirmTable.addEventListener('click', async function () {
         if (state.cooldownUntil > Date.now()) {
           return;
@@ -1176,20 +1222,21 @@
               sessionStorage.removeItem(DRAFT_KEY);
             } catch (e) {}
 
-            confSuccessMsg.textContent = data.message || 'Your table has been reserved successfully at Zaikaa Restaurant.';
+            const endTimeLabel = b.reservation_end_time ? (' – ' + formatTime12(b.reservation_end_time)) : '';
+            confSuccessMsg.textContent = data.message || 'Thank you for booking! Your table has been reserved successfully.';
             confBookingCode.textContent = b.booking_code;
+            confNumberRow.textContent = b.booking_code;
             confName.textContent = b.customer_name;
             confPhone.textContent = b.phone;
-            confDate.textContent = formatDateNice(b.booking_date);
-            confTime.textContent = formatTime12(b.booking_time);
             confTable.textContent = 'Table ' + b.table_number;
             confSeats.textContent = b.seating_capacity + ' Seats';
+            confDate.textContent = formatDateNice(b.booking_date);
+            confTime.textContent = formatTime12(b.booking_time) + endTimeLabel + ' (PKT)';
 
             showStep(3);
             return;
           }
 
-          // Handle backend restrictions & slot conflicts cleanly
           if (data.blocked) {
             startCooldown(data.remaining_seconds || 60, data.message || 'Please try again after 1 minute.');
           } else {
@@ -1218,7 +1265,7 @@
       // INITIALIZATION
       // ======================================================================
       async function init() {
-        const today = getTodayString();
+        const today = getKarachiTodayString();
         bookingDateEl.min = today;
 
         const draft = loadDraft();
@@ -1232,9 +1279,9 @@
         bookingDateEl.value = state.bookingDate;
         bookingTimeEl.value = state.bookingTime;
 
-        // Pre-check backend status (auto-releases expired bookings & checks IP status)
         const data = await fetchBookingApi(state.bookingDate, state.bookingTime);
         if (data && data.success) {
+          state.durationMinutes = Number(data.booking_duration_minutes || DEFAULT_DURATION_MINUTES);
           state.tables = data.restaurant_tables || [];
           state.ipHasBooking = Boolean(data.ip_has_booking);
           state.existingBooking = data.existing_booking || null;

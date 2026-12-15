@@ -42,8 +42,8 @@ try {
     $lockStmt->execute([$lockName]);
 
     try {
-        // 1. Auto-release passed and cancelled table reservations first
-        releaseExpiredAndCancelledSlots($pdo);
+        // 1. Auto-release expired (after full booking duration) and cancelled table reservations first
+        $durationMinutes = releaseExpiredAndCancelledSlots($pdo);
 
         // 2. Maintain hourly session without bypassing IP restrictions
         $sessionInfo = getOrRefreshBookingSession($pdo, $ip);
@@ -145,9 +145,10 @@ try {
                         $responseCode = 400;
                     } else {
                         $normalizedTime = strlen($bookingTime) === 5 ? ($bookingTime . ':00') : $bookingTime;
+                        $reqStartStr = $bookingDate . ' ' . $normalizedTime;
 
-                        // Reject past date/time
-                        if (strtotime($bookingDate . ' ' . $normalizedTime) < time() - 60) {
+                        // Reject past date/time using Pakistan Standard Time (Asia/Karachi)
+                        if (strtotime($reqStartStr) < time() - 60) {
                             $responsePayload = [
                                 'success'  => false,
                                 'inserted' => false,
@@ -159,17 +160,17 @@ try {
                             // 6. Atomic transaction with FOR UPDATE locks
                             $pdo->beginTransaction();
 
-                            // Re-check IP inside transaction
+                            // Re-check active IP booking inside transaction using full reservation duration
                             $dupIpStmt = $pdo->prepare(
                                 "SELECT id, booking_code
                                  FROM bookings
                                  WHERE ip_address = ?
                                    AND LOWER(status) = 'confirmed'
-                                   AND TIMESTAMP(booking_date, booking_time) >= NOW()
+                                   AND DATE_ADD(TIMESTAMP(booking_date, booking_time), INTERVAL ? MINUTE) > NOW()
                                  LIMIT 1
                                  FOR UPDATE"
                             );
-                            $dupIpStmt->execute([$ip]);
+                            $dupIpStmt->execute([$ip, $durationMinutes]);
                             $dupIpRow = $dupIpStmt->fetch();
 
                             if ($dupIpRow) {
@@ -209,18 +210,31 @@ try {
                                     $chosenTableNumber = (int)$chosenTable['table_number'];
                                     $chosenSeats       = (int)$chosenTable['seating_capacity'];
 
-                                    // Check overlapping bookings within 60-minute window on same date for this table
+                                    // Check interval overlap against configured booking_duration_minutes:
+                                    // Existing [slot_start, slot_end) overlaps requested [req_start, req_end) iff:
+                                    // slot_start < req_end AND slot_end > req_start
                                     $overlapStmt = $pdo->prepare(
-                                        "SELECT id
-                                         FROM reserved_slots
-                                         WHERE booking_date = ?
-                                           AND LOWER(status) = 'reserved'
-                                           AND (restaurant_table_id = ? OR table_number = ?)
-                                           AND ABS(TIME_TO_SEC(TIMEDIFF(booking_time, ?))) < 3600
+                                        "SELECT rs.id
+                                         FROM reserved_slots rs
+                                         INNER JOIN bookings b ON b.id = rs.booking_id
+                                         WHERE LOWER(rs.status) = 'reserved'
+                                           AND LOWER(b.status) = 'confirmed'
+                                           AND (rs.restaurant_table_id = ? OR rs.table_number = ?)
+                                           AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL ? MINUTE) > NOW()
+                                           AND TIMESTAMP(rs.booking_date, rs.booking_time) < DATE_ADD(?, INTERVAL ? MINUTE)
+                                           AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL ? MINUTE) > ?
                                          LIMIT 1
                                          FOR UPDATE"
                                     );
-                                    $overlapStmt->execute([$bookingDate, $chosenTableId, $chosenTableNumber, $normalizedTime]);
+                                    $overlapStmt->execute([
+                                        $chosenTableId,
+                                        $chosenTableNumber,
+                                        $durationMinutes,
+                                        $reqStartStr,
+                                        $durationMinutes,
+                                        $durationMinutes,
+                                        $reqStartStr,
+                                    ]);
 
                                     if ($overlapStmt->fetch()) {
                                         $pdo->rollBack();
@@ -238,6 +252,7 @@ try {
                                         }
 
                                         $bookingCode = 'ZAIKAA-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
+                                        $reservationEndTime = computeReservationEndTime($bookingDate, $normalizedTime, $durationMinutes);
 
                                         $insBooking = $pdo->prepare(
                                             "INSERT INTO bookings (
@@ -267,15 +282,16 @@ try {
 
                                         $insSlot = $pdo->prepare(
                                             "INSERT INTO reserved_slots (
-                                                booking_id, booking_date, booking_time,
+                                                booking_id, booking_date, booking_time, reservation_end_time,
                                                 table_option_id, restaurant_table_id, table_number,
                                                 reserved_count, status
-                                             ) VALUES (?, ?, ?, ?, ?, ?, 1, 'Reserved')"
+                                             ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'Reserved')"
                                         );
                                         $insSlot->execute([
                                             $bookingId,
                                             $bookingDate,
                                             $normalizedTime,
+                                            $reservationEndTime,
                                             $tableOptionId,
                                             $chosenTableId,
                                             $chosenTableNumber,
@@ -297,19 +313,22 @@ try {
                                             'success'  => true,
                                             'inserted' => true,
                                             'blocked'  => false,
-                                            'message'  => 'Your reservation is confirmed! Table ' . $chosenTableNumber . ' (' . $chosenSeats . ' Seats) has been booked successfully.',
+                                            'message'  => 'Thank you for booking! Your table has been reserved successfully.',
                                             'booking'  => [
-                                                'id'               => $bookingId,
-                                                'booking_code'     => $bookingCode,
-                                                'customer_name'    => $customerName,
-                                                'phone'            => $phone,
-                                                'booking_date'     => $bookingDate,
-                                                'booking_time'     => substr($normalizedTime, 0, 5),
-                                                'table_number'     => $chosenTableNumber,
-                                                'seating_capacity' => $chosenSeats,
-                                                'zone'             => $chosenTable['zone'],
-                                                'status'           => 'Confirmed',
-                                                'session_id'       => $sessionId,
+                                                'id'                   => $bookingId,
+                                                'booking_code'         => $bookingCode,
+                                                'customer_name'        => $customerName,
+                                                'phone'                => $phone,
+                                                'booking_date'         => $bookingDate,
+                                                'booking_time'         => substr($normalizedTime, 0, 5),
+                                                'reservation_end_time' => substr($reservationEndTime, 0, 5),
+                                                'duration_minutes'     => $durationMinutes,
+                                                'timezone'             => ZAIKAA_TIMEZONE,
+                                                'table_number'         => $chosenTableNumber,
+                                                'seating_capacity'     => $chosenSeats,
+                                                'zone'                 => $chosenTable['zone'],
+                                                'status'               => 'Confirmed',
+                                                'session_id'           => $sessionId,
                                             ],
                                         ];
                                         $responseCode = 200;

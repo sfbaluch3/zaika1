@@ -5,8 +5,8 @@ try {
     $pdo = getZaikaaDB();
     $ip = getZaikaaIp();
 
-    // Auto-release expired & cancelled table reservations before reading availability
-    releaseExpiredAndCancelledSlots($pdo);
+    // Auto-release expired (after full booking duration) & cancelled table reservations in Asia/Karachi time
+    $durationMinutes = releaseExpiredAndCancelledSlots($pdo);
 
     $session = getOrRefreshBookingSession($pdo, $ip);
     $settings = getBookingSettings($pdo);
@@ -32,15 +32,21 @@ try {
     $bookedTableNumbers = [];
 
     if ($date !== '' && $normalizedTime !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-        // Check overlapping 60-minute window on the chosen date & time
+        // Check interval overlap against configured booking_duration_minutes:
+        // Existing [slot_start, slot_end) overlaps requested [req_start, req_end) iff:
+        // slot_start < req_end AND slot_end > req_start
+        $reqStart = $date . ' ' . $normalizedTime;
         $slotStmt = $pdo->prepare(
-            "SELECT restaurant_table_id, table_number
-             FROM reserved_slots
-             WHERE booking_date = ?
-               AND LOWER(status) = 'reserved'
-               AND ABS(TIME_TO_SEC(TIMEDIFF(booking_time, ?))) < 3600"
+            "SELECT rs.restaurant_table_id, rs.table_number
+             FROM reserved_slots rs
+             INNER JOIN bookings b ON b.id = rs.booking_id
+             WHERE LOWER(rs.status) = 'reserved'
+               AND LOWER(b.status) = 'confirmed'
+               AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL ? MINUTE) > NOW()
+               AND TIMESTAMP(rs.booking_date, rs.booking_time) < DATE_ADD(?, INTERVAL ? MINUTE)
+               AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL ? MINUTE) > ?"
         );
-        $slotStmt->execute([$date, $normalizedTime]);
+        $slotStmt->execute([$durationMinutes, $reqStart, $durationMinutes, $durationMinutes, $reqStart]);
         foreach ($slotStmt->fetchAll() as $s) {
             if (!empty($s['restaurant_table_id'])) {
                 $bookedTableIds[(int)$s['restaurant_table_id']] = true;
@@ -50,13 +56,16 @@ try {
             }
         }
     } else {
-        // When browsing before picking a specific date/time, reflect currently active upcoming reservations
-        $activeStmt = $pdo->query(
-            "SELECT DISTINCT restaurant_table_id, table_number
-             FROM reserved_slots
-             WHERE LOWER(status) = 'reserved'
-               AND TIMESTAMP(booking_date, booking_time) >= NOW()"
+        // When browsing without date/time, show tables with currently ongoing/upcoming active reservations
+        $activeStmt = $pdo->prepare(
+            "SELECT DISTINCT rs.restaurant_table_id, rs.table_number
+             FROM reserved_slots rs
+             INNER JOIN bookings b ON b.id = rs.booking_id
+             WHERE LOWER(rs.status) = 'reserved'
+               AND LOWER(b.status) = 'confirmed'
+               AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL ? MINUTE) > NOW()"
         );
+        $activeStmt->execute([$durationMinutes]);
         foreach ($activeStmt->fetchAll() as $s) {
             if (!empty($s['restaurant_table_id'])) {
                 $bookedTableIds[(int)$s['restaurant_table_id']] = true;
@@ -74,6 +83,7 @@ try {
         $tbl['id'] = $tid;
         $tbl['table_number'] = $tnum;
         $tbl['seating_capacity'] = (int)$tbl['seating_capacity'];
+        $tbl['seats'] = $tbl['seating_capacity'];
         $tbl['is_booked'] = $isBooked;
         $tbl['availability'] = $isBooked ? 'Booked' : 'Available';
     }
@@ -82,14 +92,17 @@ try {
     $existingIpBooking = findBookingByIp($pdo, $ip);
 
     sendZaikaaJson([
-        'success'           => true,
-        'database'          => ZAIKAA_DB_NAME,
-        'session'           => $session,
-        'settings'          => $settings,
-        'rate_limit'        => $rateLimit,
-        'restaurant_tables' => $tables,
-        'ip_has_booking'    => $existingIpBooking !== null,
-        'existing_booking'  => $existingIpBooking,
+        'success'                  => true,
+        'database'                 => ZAIKAA_DB_NAME,
+        'timezone'                 => ZAIKAA_TIMEZONE,
+        'server_time'              => date('Y-m-d H:i:s'),
+        'booking_duration_minutes' => $durationMinutes,
+        'session'                  => $session,
+        'settings'                 => $settings,
+        'rate_limit'               => $rateLimit,
+        'restaurant_tables'        => $tables,
+        'ip_has_booking'           => $existingIpBooking !== null,
+        'existing_booking'         => $existingIpBooking,
     ]);
 } catch (Throwable $e) {
     logZaikaaError('api_booking_data.php', $e);
