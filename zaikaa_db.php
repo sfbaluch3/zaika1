@@ -1,5 +1,5 @@
 <?php
-// Core database, hourly session manager, and helpers for Zaikaa (zaikaa_db)
+// Core database, auto-release, IP attempt control, and hourly session helpers for Zaikaa (zaika1_db)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -32,7 +32,7 @@ function logZaikaaError(string $context, Throwable $e): void
 }
 
 /**
- * Shared PDO connection to zaikaa_db.
+ * Shared PDO connection to zaika1_db.
  */
 function getZaikaaDB(): PDO
 {
@@ -102,16 +102,45 @@ function getBookingSettings(PDO $pdo): array
 }
 
 /**
+ * Automatically release tables when:
+ * 1. A reservation's date and time have passed -> status='Completed' & slot='Released'
+ * 2. A reservation has been cancelled -> slot='Released'
+ * Protects all historical booking rows without deleting them.
+ */
+function releaseExpiredAndCancelledSlots(PDO $pdo): void
+{
+    // 1. Mark past confirmed reservations as Completed
+    $pdo->exec(
+        "UPDATE bookings
+         SET status = 'Completed'
+         WHERE LOWER(status) = 'confirmed'
+           AND TIMESTAMP(booking_date, booking_time) < NOW()"
+    );
+
+    // 2. Release reserved_slots whose parent booking is Cancelled/Completed or whose date+time has passed
+    $pdo->exec(
+        "UPDATE reserved_slots rs
+         LEFT JOIN bookings b ON b.id = rs.booking_id
+         SET rs.status = 'Released'
+         WHERE LOWER(rs.status) = 'reserved'
+           AND (
+             TIMESTAMP(rs.booking_date, rs.booking_time) < NOW()
+             OR b.id IS NULL
+             OR LOWER(b.status) IN ('cancelled', 'canceled', 'completed')
+           )"
+    );
+}
+
+/**
  * Manage hourly booking sessions in booking_sessions:
- * - Automatically expires sessions after 60 minutes (status = 0) without ever deleting bookings.
- * - Generates a fresh session ID every hour so new users start fresh while IP booking restrictions stay enforced.
+ * - Automatically expires sessions after 60 minutes (status = 0) without deleting bookings.
+ * - Never bypasses IP-based booking restrictions.
  */
 function getOrRefreshBookingSession(PDO $pdo, string $ip): array
 {
     $settings = getBookingSettings($pdo);
     $expiryMinutes = max(1, (int)($settings['session_expiry_minutes'] ?? 60));
 
-    // Expire all overdue sessions globally without touching bookings
     $pdo->exec("UPDATE booking_sessions SET status = 0 WHERE status = 1 AND expires_at <= NOW()");
 
     $currentSid = $_SESSION['zaikaa_booking_sid'] ?? '';
@@ -138,7 +167,6 @@ function getOrRefreshBookingSession(PDO $pdo, string $ip): array
         }
     }
 
-    // Create a fresh hourly booking session ID
     $newSid = 'ZK-' . bin2hex(random_bytes(16));
     $_SESSION['zaikaa_booking_sid'] = $newSid;
 
@@ -166,26 +194,121 @@ function getOrRefreshBookingSession(PDO $pdo, string $ip): array
 }
 
 /**
- * Check if an IP address already has a registered booking in bookings table.
- * Each IP address can book only one table (never bypassed by session reset).
+ * Check if an IP address currently has an active confirmed reservation.
+ * Stays enforced even after sessions expire.
  */
 function findBookingByIp(PDO $pdo, string $ip): ?array
 {
     $stmt = $pdo->prepare(
-        "SELECT b.id, b.booking_code, b.customer_name, b.phone, b.booking_date, b.booking_time,
+        "SELECT b.id, b.booking_code, b.customer_name, b.phone, b.booking_date,
+                TIME_FORMAT(b.booking_time, '%H:%i') AS booking_time,
                 b.table_number, b.status, b.food_total, t.table_name AS option_name,
                 rt.seating_capacity, rt.zone
          FROM bookings b
          LEFT JOIN table_options t ON t.id = b.table_option_id
          LEFT JOIN restaurant_tables rt ON rt.id = b.restaurant_table_id
          WHERE b.ip_address = ?
-           AND LOWER(b.status) NOT IN ('cancelled', 'canceled')
+           AND LOWER(b.status) = 'confirmed'
+           AND TIMESTAMP(b.booking_date, b.booking_time) >= NOW()
          ORDER BY b.id DESC
          LIMIT 1"
     );
     $stmt->execute([$ip]);
     $row = $stmt->fetch();
     return $row ?: null;
+}
+
+/**
+ * Inspect table_booking_attempts for IP rate-limit status WITHOUT adding a new attempt:
+ * - 5 booking attempts within 1 minute -> block IP for 1 minute ("Please try again after 1 minute.")
+ * - Active duplicate-IP 1-minute cooldown -> ("You have already booked a table. Please try again later.")
+ */
+function checkTableBookingAttemptLimit(PDO $pdo, string $ip): array
+{
+    // 1. Check duplicate-IP 1-minute cooldown flag (booking_attempt = 99)
+    $dupCool = $pdo->prepare(
+        "SELECT TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(booking_time, INTERVAL 1 MINUTE)) AS rem
+         FROM table_booking_attempts
+         WHERE ip_address = ?
+           AND booking_attempt = 99
+           AND booking_time > DATE_SUB(NOW(), INTERVAL 1 MINUTE)
+         ORDER BY id DESC
+         LIMIT 1"
+    );
+    $dupCool->execute([$ip]);
+    $dupRow = $dupCool->fetch();
+    if ($dupRow && (int)$dupRow['rem'] > 0) {
+        return [
+            'blocked'           => true,
+            'reason'            => 'duplicate_ip_cooldown',
+            'remaining_seconds' => (int)$dupRow['rem'],
+            'attempts_in_min'   => 1,
+            'message'           => 'You have already booked a table. Please try again later.',
+        ];
+    }
+
+    // 2. Count attempts in the trailing 1-minute window
+    $cntStmt = $pdo->prepare(
+        "SELECT COUNT(*) AS cnt,
+                MIN(booking_time) AS earliest_time,
+                MAX(booking_time) AS latest_time
+         FROM table_booking_attempts
+         WHERE ip_address = ?
+           AND booking_attempt BETWEEN 1 AND 50
+           AND booking_time > DATE_SUB(NOW(), INTERVAL 1 MINUTE)"
+    );
+    $cntStmt->execute([$ip]);
+    $cntRow = $cntStmt->fetch();
+    $count = (int)($cntRow['cnt'] ?? 0);
+
+    if ($count >= 5 && !empty($cntRow['latest_time'])) {
+        $remStmt = $pdo->prepare(
+            "SELECT GREATEST(1, TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(?, INTERVAL 1 MINUTE))) AS rem"
+        );
+        $remStmt->execute([$cntRow['latest_time']]);
+        $rem = (int)$remStmt->fetchColumn();
+
+        return [
+            'blocked'           => true,
+            'reason'            => 'rate_limit',
+            'remaining_seconds' => $rem,
+            'attempts_in_min'   => $count,
+            'message'           => 'Please try again after 1 minute.',
+        ];
+    }
+
+    return [
+        'blocked'           => false,
+        'reason'            => '',
+        'remaining_seconds' => 0,
+        'attempts_in_min'   => $count,
+        'message'           => '',
+    ];
+}
+
+/**
+ * Record an attempt row in table_booking_attempts.
+ */
+function logTableBookingAttempt(PDO $pdo, string $ip, ?int $bookingId, int $attemptNumber): void
+{
+    $ins = $pdo->prepare(
+        "INSERT INTO table_booking_attempts (booking_id, ip_address, booking_time, booking_attempt)
+         VALUES (?, ?, NOW(), ?)"
+    );
+    $ins->execute([$bookingId, $ip, $attemptNumber]);
+}
+
+/**
+ * Resolve a matching table_option_id based on seat capacity when customer selects a table directly.
+ */
+function resolveTableOptionIdForSeats(PDO $pdo, int $seats): int
+{
+    $stmt = $pdo->prepare(
+        "SELECT id FROM table_options WHERE status = 1 ORDER BY ABS(seats - ?) ASC, id ASC LIMIT 1"
+    );
+    $stmt->execute([$seats]);
+    $id = (int)$stmt->fetchColumn();
+    return $id > 0 ? $id : 1;
 }
 
 /**

@@ -41,56 +41,130 @@ When a user books a table get them a table. If the user again tries to book anot
 
 
 
-Modern Restaurant Table Booking & Food Ordering Website
+book table section – zaika1 restaurant
 
-Database Name: zaika1_db
+database name: zaika1_db
 
-Redesign the complete Book Table section with a beautiful, premium restaurant-style design using dark green (#12372A), elegant golden (#D4AF37), cream (#FFF8E7), and white (#FFFFFF) colours, with attractive fonts, stylish buttons, rounded cards, smooth animations, and professional layouts. When a customer clicks the Book Table button, first open a separate Customer Information Form displaying Full Name, Phone Number, Booking Date, and Booking Time. After filling in all required information, the customer clicks the golden "Continue" button, which must validate the information and smoothly move to the next booking step without reloading or getting stuck. At the top of the booking page, display an attractive interactive progress bar with four steps: Customer Information → Select Your Table → Food Menu → Confirm Booking, highlighting the current step in golden colour. In the second step, display 10 beautifully designed interactive restaurant tables in a professional top-view floor layout, showing each table number, seating capacity, and availability status. Customers must be able to touch or click any available table to open its details and select it according to their seating requirements. Show available tables in green, booked tables in red, and the selected table in golden colour. After selecting a table, display a working golden "Continue to Menu" button to move to the third step. Open a separate attractive Food Menu page where customers can browse food categories, view food images and prices, select multiple items, adjust quantities, and add them to their cart. Finally, display a complete booking summary with customer details, selected table, date, time, food items, and total price, followed by a working "Confirm Reservation" button. Make every Next, Back, Continue, and Confirm button fully functional, preserve all previously entered information when moving between steps, and ensure the progress bar updates correctly. Connect the complete process to the existing database and verify table availability before saving the reservation. Give every step a beautiful and distinct layout while maintaining the same green and golden colour theme. Important: Ensure the exact same design, colours, fonts, layouts, and booking functionality work on both localhost and the live GitHub website. Check all file paths, CSS and JavaScript links, and page navigation for live deployment. Do not use localhost-specific paths or create a separate live design. Test the complete booking process on both environments and make sure all steps work correctly.
+redesign the complete book table section with a simple, elegant, and professional restaurant design. use burgundy (#641E32), rose gold (#B76E79), soft blush (#FCEFF1), ivory (#FFF9F4), and dark brown (#33251F) colours throughout this section.
+
+use georgia font for headings and arial font for normal text. keep the design clean, beautiful, and fully responsive.
+
+book table hero section
+
+create a beautiful booking section with an ivory background, width 100%, and padding top and bottom 60px.
+
+write a heading (reserve your table) with font size 36px, burgundy colour, and georgia font family.
+
+below this heading write a description (book your favorite table at zaikaa restaurant and enjoy a wonderful dining experience with your family and friends.) with font size 14px, grey colour, and text align center.
+
+add a beautiful restaurant image showing elegant dining tables and a comfortable restaurant environment.
+
+booking progress section
+
+create a simple progress section at the top of the booking form.
+
+show two booking steps with their names (customer information) and (select your table).
+
+use rose gold colour for the current step and light grey colour for the next step. add a simple line between both steps. when customers move to the next step, update the progress line and highlight the selected step in rose gold colour.
+
+customer information form section
+
+create a beautiful customer information form with a white background, width 550px, padding 35px, border radius 8px, and a light box shadow.
+
+write a heading (enter your details) with font size 26px, burgundy colour, and georgia font family.
+
+below this heading write a short description (please fill in your booking information to continue.)
+
+add a full name input field with placeholder (enter your full name), a phone number input field with placeholder (enter your phone number), a booking date field to select the reservation date, and a booking time field to select the preferred dining time.
+
+all field labels should have font size 13px, dark brown colour, and bold font weight. input fields should have white backgrounds, rose gold borders, and border radius 4px.
+
+below all fields add a button (continue) with rose gold background, white text, font size 14px, and padding 13px 30px.
+
+when customers click continue, check that all information is entered correctly. save the information and open the table selection section without losing any details.
+
+table selection section
+
+create a separate table selection section with an ivory background, width 100%, and padding top and bottom 60px.
+
+write a heading (choose your table) with font size 34px, burgundy colour, and georgia font family.
+
+below this heading write a description (select a comfortable table according to your group size and enjoy your time at zaikaa restaurant.) with font size 14px, grey colour, and text align center.
+
+create 10 beautiful restaurant tables in a simple and clean grid layout. display 3 or 4 tables in each row with proper spacing.
+
+show every table inside a white card with a simple table design, table number, and seating capacity.
+
+table 1 should have 2 seats, table 2 should have 2 seats, table 3 should have 4 seats, table 4 should have 4 seats, table 5 should have 4 seats, table 6 should have 6 seats, table 7 should have 6 seats, table 8 should have 8 seats, table 9 should have 8 seats, and table 10 should have 10 seats.
+
+use soft green colour for available tables, muted red colour for booked tables, and rose gold colour for the selected table.
+
+above the table cards add a small status guide showing available, booked, and selected with their respective colours.
+
+customers should be able to click or touch any available table to select it. when a customer selects a table, show its table number and seating capacity.
+
+do not allow customers to select booked tables. allow only one table to be selected at a time.
+
+below the table cards add a button (back) with burgundy background and white text. add another button (confirm table) with rose gold background and white text.
+
+when customers click back, return to the customer information form with all previously entered information saved.
+
+when customers click confirm table, save the selected table and all booking information in the database.
+
+booking functionality
+
+connect the complete booking form and table selection section with the existing database named zaika1_db.
+
+save customer name, phone number, booking date, booking time, and selected table number.
+
+check table availability according to the selected date and time before confirming the reservation.
+
+do not allow customers to select already booked tables or create duplicate bookings for the same table at overlapping times.
+
+keep customer information saved when moving between the form and table selection section.
+
+make all continue, back, and confirm table buttons work correctly.
+
+display a successful booking message after the table has been saved successfully.
+
+make sure the same design, colours, fonts, and layout work on both localhost and the live website. check all image paths, css links, and page navigation.
+
+keep the complete design simple, professional, attractive, and different from the previous restaurant table booking design.
 
 
 
 
-5. Database – zaikaa_db
+
+
+5. Database – zaika1_db
 
 Use the existing MySQL database zaikaa_db and maintain these database tables:
 
-1. table_options
 
-Store table categories and seating options using id INT AUTO_INCREMENT PRIMARY KEY, table_name VARCHAR(100), seats INT, table_count INT, is_custom TINYINT(1), status TINYINT(1), and created_at DATETIME.
+table_options: create a table with id (int, auto_increment, primary key), table_name (varchar(100)), seats (int), table_count (int), is_custom (tinyint(1)), status (tinyint(1)), and created_at (datetime). store table types and seating details.
 
-2. bookings
 
-Store customer reservations using id INT AUTO_INCREMENT PRIMARY KEY, booking_code VARCHAR(50) UNIQUE, customer_name VARCHAR(150), phone VARCHAR(20), ip_address VARCHAR(45), table_option_id INT, custom_persons INT, booking_date DATE, booking_time TIME, status VARCHAR(30), session_id VARCHAR(128), created_at DATETIME, and updated_at DATETIME.
+bookings: create a table with id (int, auto_increment, primary key), booking_code (varchar(50), unique), customer_name (varchar(150)), phone (varchar(20)), ip_address (varchar(45)), table_option_id (int), custom_persons (int), booking_date (date), booking_time (time), status (varchar(30)), session_id (varchar(128)), created_at (datetime), and updated_at (datetime). store all customer booking details.
 
-3. reserved_slots
 
-Manage reserved tables and time slots using id INT AUTO_INCREMENT PRIMARY KEY, booking_id INT, booking_date DATE, booking_time TIME, table_option_id INT, reserved_count INT, status VARCHAR(20), and created_at DATETIME.
+reserved_slots: create a table with id (int, auto_increment, primary key), booking_id (int), booking_date (date), booking_time (time), table_option_id (int), reserved_count (int), status (varchar(20)), and created_at (datetime). manage reserved tables and time slots.
 
-4. booking_requests
 
-Store booking modification and cancellation requests using id INT AUTO_INCREMENT PRIMARY KEY, booking_id INT, customer_name VARCHAR(150), phone VARCHAR(20), request_type VARCHAR(30), message TEXT, status VARCHAR(30), created_at DATETIME, and updated_at DATETIME.
+booking_requests: create a table with id (int, auto_increment, primary key), booking_id (int), customer_name (varchar(150)), phone (varchar(20)), request_type (varchar(30)), message (text), status (varchar(30)), created_at (datetime), and updated_at (datetime). store booking change and cancellation requests.
 
-5. booking_sessions
 
-Manage customer sessions using id INT AUTO_INCREMENT PRIMARY KEY, session_id VARCHAR(128) UNIQUE, ip_address VARCHAR(45), created_at DATETIME, expires_at DATETIME, and status TINYINT(1). Expire sessions automatically after 60 minutes without deleting existing bookings.
+booking_sessions: create a table with id (int, auto_increment, primary key), session_id (varchar(128), unique), ip_address (varchar(45)), created_at (datetime), expires_at (datetime), and status (tinyint(1)). automatically expire sessions after 60 minutes without deleting bookings.
 
-6. booking_settings
 
-Store restaurant configuration using id INT AUTO_INCREMENT PRIMARY KEY, setting_key VARCHAR(100) UNIQUE, setting_value VARCHAR(255), and updated_at DATETIME.
+booking_settings: create a table with id (int, auto_increment, primary key), setting_key (varchar(100), unique), setting_value (varchar(255)), and updated_at (datetime). store restaurant settings.
 
-7. restaurant_tables
 
-Store 10 individual restaurant tables with unique table numbers, seating capacities, and active status.
+restaurant_tables: create a table to store 10 individual restaurant tables with id (int, auto_increment, primary key), table_number (varchar(50), unique), seats (int), and status (tinyint(1)). manage individual table availability.
+menu_items: create a table with id (int, auto_increment, primary key), food_name (varchar(150)), description (text), image (varchar(255)), category (varchar(100)), price (decimal(10,2)), and availability (tinyint(1)). store restaurant food items.
+booking_food_items: create a table with id (int, auto_increment, primary key), booking_id (int), menu_item_id (int), quantity (int), item_price (decimal(10,2)), and subtotal (decimal(10,2)). store food items selected with each booking.
 
-8. menu_items
 
-Store food names, descriptions, images, categories, prices, and availability.
-
-9. booking_food_items
-
-Store selected food items, booking IDs, quantities, item prices, and subtotals.
-
-Connect all database tables using appropriate primary keys, foreign keys, and indexes.
+connect all tables using proper primary keys, foreign keys, and indexes. make sure all database tables work together correctly and keep existing booking records safe.
 
 
 
@@ -99,19 +173,17 @@ Connect all database tables using appropriate primary keys, foreign keys, and in
 
 
 
-Create a complete table booking form with the following options and functionality:
+<!-- rate limit-section -->
 
-First, show table selection options: Single Person, Couple, 2 Seats, 3 Seats, Overall Table, 2 Tables, 3 Tables, and Customize for Party.
+implement a secure table reservation system with ip-based booking control. create a database table called table_booking_attempts containing id (int, auto_increment, primary key), booking_id (int), ip_address (varchar(45)), booking_time (timestamp), and booking_attempt (int). do not include any signup or user registration id.
 
-After table selection, show a date and time picker. Display all previously booked dates and time slots for the selected table. Show a red warning message: "Please select another date or time. This table is already booked."
+before confirming a reservation, verify the customer's ip address against existing booking records. each ip address can have only one active confirmed reservation. if the same ip attempts another booking, display "you have already booked a table. please try again later." and restrict further booking attempts from that ip for 1 minute.
 
-Next, collect the customer's Name and Phone Number.
+limit customers to 5 booking attempts per minute. if this limit is exceeded, temporarily block the ip for 1 minute and display "please try again after 1 minute."
 
-When the user clicks the "Book Your Table" button, check whether their IP address already exists in the booking database. Each IP address can book only one table. If the IP is already saved, reject the booking and display an appropriate message. If the IP is not registered, save the booking details and display: "Thank you for booking! Please save or print your booking confirmation."
+show a red "booked" indicator on reserved tables and a green "available" indicator on free tables. keep these statuses updated for every visitor.
 
-After successful booking, redirect the user to the Home Page.
+when a reservation is cancelled, release the table automatically if no other booking exists. also, once the reservation date and time have passed, automatically release the table and change its status to "available".
 
-On the Home Page, create a message box where customers can request table updates or cancellations.
-
-Reset booking session IDs every hour so new users can start fresh, but never delete existing booking records or bypass the IP-based booking restrictions. Validate all bookings on the server side and prevent duplicate bookings.
+use the existing database tables, perform all booking and security checks on the backend, protect previous bookings, keep ip restrictions active after sessions expire, and prevent duplicate or overlapping table reservations.
  

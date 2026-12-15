@@ -147,6 +147,18 @@ CREATE TABLE IF NOT EXISTS `booking_food_items` (
   CONSTRAINT `fk_bfi_menu_item` FOREIGN KEY (`menu_item_id`) REFERENCES `menu_items` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 10. table_booking_attempts (IP-based booking attempts & 1-minute rate limit tracking)
+CREATE TABLE IF NOT EXISTS `table_booking_attempts` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `booking_id` INT NULL,
+  `ip_address` VARCHAR(45) NOT NULL,
+  `booking_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `booking_attempt` INT NOT NULL DEFAULT 1,
+  INDEX `idx_tba_ip_time` (`ip_address`, `booking_time`),
+  INDEX `idx_tba_booking` (`booking_id`),
+  CONSTRAINT `fk_tba_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Seed table_options
 INSERT IGNORE INTO `table_options` (`table_name`, `seats`, `table_count`, `is_custom`, `status`) VALUES
   ('Single Person', 1, 1, 0, 1),
@@ -158,18 +170,21 @@ INSERT IGNORE INTO `table_options` (`table_name`, `seats`, `table_count`, `is_cu
   ('3 Tables', 12, 3, 0, 1),
   ('Customize for Party', 10, 4, 1, 1);
 
--- Seed 10 restaurant_tables
-INSERT IGNORE INTO `restaurant_tables` (`table_number`, `seating_capacity`, `zone`, `status`) VALUES
+-- Seed 10 restaurant_tables (exact capacities: 2, 2, 4, 4, 4, 6, 6, 8, 8, 10)
+INSERT INTO `restaurant_tables` (`table_number`, `seating_capacity`, `zone`, `status`) VALUES
   (1, 2, 'Window Corner', 1),
   (2, 2, 'Cozy Alcove', 1),
   (3, 4, 'Main Dining Hall', 1),
   (4, 4, 'Garden View', 1),
-  (5, 6, 'Family Hall', 1),
-  (6, 6, 'Center Lounge', 1),
-  (7, 8, 'Royal Family Section', 1),
-  (8, 8, 'Heritage Wing', 1),
-  (9, 10, 'Grand Celebration Area', 1),
-  (10, 12, 'VIP Private Suite', 1);
+  (5, 4, 'Blush Lounge', 1),
+  (6, 6, 'Family Hall', 1),
+  (7, 6, 'Center Lounge', 1),
+  (8, 8, 'Royal Family Section', 1),
+  (9, 8, 'Heritage Wing', 1),
+  (10, 10, 'Grand Celebration Area', 1)
+ON DUPLICATE KEY UPDATE
+  `seating_capacity` = VALUES(`seating_capacity`),
+  `zone` = VALUES(`zone`);
 
 -- Seed booking_settings
 INSERT IGNORE INTO `booking_settings` (`setting_key`, `setting_value`) VALUES
